@@ -1,0 +1,13 @@
+BUSINESS CONTROL - guia rapida
+
+PUBLICAR (gratis, sin instalar nada):
+1. Entra a https://app.netlify.com/drop desde una computadora (crea cuenta gratis).
+2. Descomprime este ZIP y arrastra la CARPETA completa a la pagina.
+3. Netlify te da un enlace https://... Abrelo en el iPhone con SAFARI.
+
+INSTALAR EN EL IPHONE:
+Safari > boton Compartir > "Anadir a pantalla de inicio" > Anadir.
+
+IMPORTANTE:
+- Los datos se guardan SOLO en ese iPhone. Haz copias en Ajustes > Descargar copia (JSON) y guardala en Archivos/iCloud.
+- El PIN bloquea la app en el telefono. No es una cuenta en servidor.
