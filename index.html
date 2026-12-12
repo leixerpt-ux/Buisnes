@@ -81,11 +81,15 @@ svg text{font-size:10px;fill:var(--mu)}
 .kpi[data-act],.item[data-act],.line[data-act]{cursor:pointer}
 a{color:var(--g2);font-weight:600}
 
+header{position:sticky}
+#lang{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.5px;font-family:inherit}
+.mini{font-size:12px}
+
 </style>
 <title>BUSINESS CONTROL</title>
 </head>
 <body>
-<header id="top"><span class="logo">BUSINESS CONTROL</span><span id="title"></span></header>
+<header id="top"><span class="logo">BUSINESS CONTROL</span><span id="title"></span><button id="lang" aria-label="Idioma / Language"></button></header>
 <main id="view"></main>
 <nav id="nav">
   <button data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
@@ -99,6 +103,480 @@ a{color:var(--g2);font-weight:600}
 <div id="toast"></div>
 <div id="lock" hidden></div>
 <script>
+/* BUSINESS CONTROL — traducción español → inglés. La app está escrita en español; en modo inglés cada texto
+   visible se traduce con este diccionario (frases largas primero, palabras completas). Los datos del usuario no se tocan. */
+'use strict';
+const EN_RAW = `
+Inicio => Home
+Venta => Sale
+Productos => Products
+Clientes => Customers
+Fondo => Fund
+Historial => History
+Ajustes => Settings
+Resumen => Overview
+Nueva venta => New sale
+＋ Nueva venta a => ＋ New sale to
+＋ Nueva venta => ＋ New sale
+Fondo del vehículo => Vehicle fund
+Editar producto => Edit product
+Nuevo producto => New product
+＋ Nuevo producto => ＋ New product
+Reponer inventario (nueva compra) => Restock (new purchase)
+Reponer => Restock
+Nuevo cliente => New customer
+＋ Nuevo cliente… => ＋ New customer…
+Editar cliente => Edit customer
+Cliente potencial => Prospect
+Zonas y mapa => Zones & map
+Mi mercado => My market
+Importar contactos (WhatsApp / teléfono) => Import contacts (WhatsApp / phone)
+Importar contactos => Import contacts
+Ganancia neta total => Total net profit
+Dinero disponible => Cash available
+Ventas hoy => Sales today
+Ventas semana => Sales this week
+Ventas mes => Sales this month
+Ganancia bruta => Gross profit
+Gastos (gasolina, conductora, otros) => Expenses (fuel, driver, other)
+Inversión en mercancía => Inventory investment
+Inventario => Inventory
+producto(s) sin existencias. => product(s) out of stock.
+productos => products
+Para reinvertir => To reinvest
+Seguimientos pendientes: => Pending follow-ups:
+Seguimientos => Follow-ups
+Últimos 7 días => Last 7 days
+Claro: ventas · Oscuro: ganancia neta => Light: sales · Dark: net profit
+Empieza registrando tu primer producto en => Start by adding your first product in
+Cliente => Customer
+Sin cliente (venta anónima) => No customer (anonymous sale)
+Sin cliente => No customer
+Nombre del producto (cualquiera) => Product name (anything)
+Nombre del cliente => Customer name
+Nombre => Name
+Teléfono => Phone
+Zona o ciudad => Zone or city
+Dirección (opcional) => Address (optional)
+Dirección de entrega => Delivery address
+Dirección => Address
+Elegir de mis contactos => Pick from my contacts
+＋ Producto nuevo… => ＋ New product…
+Producto de interés => Product of interest
+Producto principal => Main product
+Producto => Product
+Se vende por: unidad, caja, kg… => Sold by: unit, box, kg…
+Se vende por (unidad de medida) => Sold by (unit of measure)
+unidad, caja, kg, litro… => unit, box, kg, liter…
+Cantidad comprada => Quantity purchased
+Total pagado $ => Total paid $
+Se guarda en tu catálogo y registra la compra. El costo por unidad se calcula solo. => Saved to your catalog and logs the purchase. Unit cost is calculated automatically.
+Cantidad => Quantity
+Precio total de venta => Total sale price
+Ubicación o enlace de navegación => Location or navigation link
+Usar mi ubicación actual => Use my current location
+Tiempo de ida (min) => Outbound time (min)
+Tiempo de regreso (min) => Return time (min)
+Gasolina por delivery $ => Fuel per delivery $
+Gasolina / transporte => Fuel / transport
+Gasolina => Fuel
+Pago conductora => Driver pay
+Conductora => Driver
+Instrucciones especiales => Special instructions
+Otros gastos => Other expenses
+Aporte al fondo del vehículo => Vehicle fund contribution
+Aporte fondo (pickup) $ => Fund contribution (pickup) $
+Aporte fondo (delivery) $ => Fund contribution (delivery) $
+Aporte de venta => Sale contribution
+Aporte al fondo => Fund contribution
+Guardar venta => Save sale
+(calculado de tu compra) => (calculated from your purchase)
+precio habitual => usual price
+⚠ cantidad mayor al stock => ⚠ quantity exceeds stock
+Introduce el precio total para ver la ganancia. => Enter the total price to see the profit.
+Margen reducido: revisa el precio => Low margin: review the price
+Rentable => Profitable
+Pérdida => Loss
+Desglose => Breakdown
+Ingreso total => Total revenue
+Ingreso => Revenue
+Costo de mercancía => Cost of goods
+Costo mercancía => Cost of goods
+Costo unitario: — => Unit cost: —
+Costo unitario => Unit cost
+Costo => Cost
+Ganancia neta deseada ($) => Desired net profit ($)
+Ganancia neta => Net profit
+Ganancia generada => Profit generated
+Margen => Margin
+¿Cuánto cobrar? => How much to charge?
+Precio mínimo (ganancia neta $0) => Minimum price (net profit $0)
+Para margen verde => For green margin
+Debes cobrar => You should charge
+Pickup vs. delivery (mismo precio) => Pickup vs. delivery (same price)
+El delivery te cuesta => Delivery costs you
+(gasolina + conductora) => (fuel + driver)
+✅ Puedes ofrecer delivery gratis con margen verde. => ✅ You can offer free delivery and keep a green margin.
+⛔ Con delivery gratis pierdes dinero; cobra al menos => ⛔ With free delivery you lose money; charge at least
+⚠ Con delivery gratis el margen baja; para mantener verde cobra => ⚠ With free delivery the margin drops; to stay green charge
+para margen verde => for a green margin
+sin delivery bastaría => without delivery you only need
+Precio sugerido: => Suggested price:
+Aplicar precio sugerido => Apply suggested price
+Sin precio asignado a este cliente para => No price assigned to this customer for
+Ahora llevas => You currently have
+Se le ofreció => You offered
+total (cant. => total (qty.
+precio especial negociado => negotiated special price
+Aún no ha comprado => Hasn't purchased yet
+compras · última => purchases · last
+compras => purchases
+gastado => spent
+Enviar a quien entrega => Send to the delivery person
+WhatsApp de quien entrega (por defecto) => Delivery person's WhatsApp (default)
+WhatsApp de quien entrega => Delivery person's WhatsApp
+ENVIAR DELIVERY POR WHATSAPP => SEND DELIVERY VIA WHATSAPP
+Compartir con otra app… => Share with another app…
+Le llega como un mensaje normal de WhatsApp con el mapa. Ella no necesita tener la app. => It arrives as a normal WhatsApp message with the map. They don't need the app.
+Eliminar venta (devuelve el stock) => Delete sale (returns the stock)
+Ver cliente: => View customer:
+Volver => Back
+Venta: => Sale:
+📦 *NUEVA ENTREGA* => 📦 *NEW DELIVERY*
+Cliente: => Customer:
+Teléfono: => Phone:
+Dirección: => Address:
+Mapa: => Map:
+Productos: => Products:
+Instrucciones: => Instructions:
+Tiempo estimado: => Estimated time:
+Tu pago: => Your pay:
+ida => outbound
+regreso => return
+Ventas => Sales
+Compras => Purchases
+Desde => From
+Hasta => To
+Todos => All
+ventas · ingreso => sales · revenue
+entregas => deliveries
+conductora => driver
+gasolina => fuel
+invertido => invested
+movimientos => transactions
+saldo => balance
+neta => net
+ingreso => revenue
+ventas => sales
+Sin registros. => No records.
+Exportar CSV => Export CSV
+Exportar clientes (CSV) => Export customers (CSV)
+Exportar todo a CSV => Export everything to CSV
+Sin proveedor => No supplier
+Aún no hay productos. => No products yet.
+costo actual => current cost
+Stock actual => Current stock
+El costo se promedia con el inventario existente. => The cost is averaged with existing inventory.
+costo => cost
+precio => price
+Proveedor => Supplier
+Precio de adquisición total => Total purchase price
+Existencias => Stock on hand
+Precio habitual de venta (por unidad) => Usual sale price (per unit)
+precio por unidad (opcional) => price per unit (optional)
+Notas (opcional) => Notes (optional)
+opcional => optional
+Notas => Notes
+Guardar => Save
+Eliminar producto => Delete product
+Cancelar => Cancel
+Precio total pagado => Total price paid
+Registrar compra => Record purchase
+Ej: miel, café, ropa, tornillos… => E.g. honey, coffee, clothes, screws…
+unidades => units
+unidad => unit
+cajas => boxes
+caja => box
+paquetes => packages
+paquete => package
+bolsas => bags
+bolsa => bag
+botellas => bottles
+botella => bottle
+frascos => jars
+frasco => jar
+litros => liters
+litro => liter
+libras => pounds
+libra => pound
+docenas => dozens
+docena => dozen
+pares => pairs
+par => pair
+metros => meters
+metro => meter
+Acumulado => Accumulated
+Meta semanal vehículo $ => Weekly vehicle goal $
+Meta semanal => Weekly goal
+Falta para la meta => Remaining to goal
+Aportado esta semana => Contributed this week
+Movimiento manual => Manual entry
+Monto ($) => Amount ($)
+Nota => Note
+Registrar aportación => Record contribution
+Registrar pago del alquiler (resta) => Record rent payment (subtracts)
+Aportación => Contribution
+Pago de alquiler => Rent payment
+Sin movimientos. => No transactions.
+Total clientes => Total customers
+Potenciales interesados: => Interested prospects:
+Potenciales => Prospects
+Nuevos => New
+Activos => Active
+Frecuentes => Frequent
+Inactivos => Inactive
+Potencial => Prospect
+Nuevo => New
+Activo => Active
+Frecuente => Frequent
+Inactivo => Inactive
+＋ Cliente => ＋ Customer
+＋ Potencial => ＋ Prospect
+Buscar nombre, teléfono, producto, zona… => Search name, phone, product, zone…
+Estado calculado con tus compras (ajustable en Ajustes) => Status calculated from your purchases (adjustable in Settings)
+Estado fijado manualmente => Status set manually
+Estado => Status
+Zonas que más venden => Top-selling zones
+Zonas (una por línea) => Zones (one per line)
+Zona => Zone
+Tipo de precio => Price type
+Tipo de cliente => Customer type
+Entrega => Delivery
+Cliente final => Retail customer
+Revendedor => Reseller
+Mayorista => Wholesale
+Distribuidor => Distributor
+Precio especial negociado => Negotiated special price
+Recoge personalmente => Picks up in person
+Solicita delivery => Requests delivery
+Compra recurrente con entrega => Recurring buyer with delivery
+Prefiere delivery gratuito => Prefers free delivery
+Mixto (pickup y delivery) => Mixed (pickup and delivery)
+Otras zonas => Other zones
+Sin zona => No zone
+cliente(s) con dirección pero sin ubicación guardada. => customer(s) with an address but no saved location.
+cliente(s) => customer(s)
+Ningún cliente coincide. => No customers match.
+Aún no hay clientes con ubicación guardada. Guárdala en la ficha del cliente con “Mi ubicación” o “Ubicar dirección”. => No customers with a saved location yet. Save it in the customer's profile with “My location” or “Find address”.
+Aún no hay clientes. Se crean al registrar una venta o con “＋ Cliente”. => No customers yet. They are created when you record a sale or with “＋ Customer”.
+últ. => last
+Unidades => Units
+Gastado => Spent
+Primera compra => First purchase
+Última compra => Last purchase
+Qué compra => What they buy
+Sin compras todavía. => No purchases yet.
+Compra varios productos. => Buys several products.
+Interesado sobre todo en => Mostly interested in
+Precios de este cliente => Prices for this customer
+Sin precios asignados. => No prices assigned.
+Guardar precio especial => Save special price
+$ por unidad => $ per unit
+Interés y seguimientos => Interest and follow-ups
+Sin consultas registradas. => No inquiries recorded.
+Hecho => Done
+＋ Registrar interés / seguimiento => ＋ Record interest / follow-up
+Clientes cerca (≤5 km) => Nearby customers (≤5 km)
+Operaciones => Orders
+Sin operaciones. => No orders.
+ofrecido => offered
+seguir => follow up
+Sin ubicación geográfica => No geographic location
+Mi ubicación => My location
+Ubicar dirección => Find address
+Automático (según compras) => Automatic (based on purchases)
+Guardar cliente => Save customer
+✓ Ubicación encontrada (pulsa Guardar cliente) => ✓ Location found (tap Save customer)
+✓ Ubicación guardada (pulsa Guardar cliente) => ✓ Location saved (tap Save customer)
+✓ Ubicación guardada => ✓ Location saved
+Prefiere delivery => Prefers delivery
+Fecha de contacto => Contact date
+Próximo seguimiento => Next follow-up
+Precio ofrecido (por unidad) => Price offered (per unit)
+Mapa de clientes => Customer map
+Mapa esquemático (norte arriba). Toca un punto para abrir al cliente. Es una vista de posiciones relativas; abre cada cliente en Apple Maps para navegar. => Schematic map (north up). Tap a dot to open the customer. It shows relative positions; open each customer in Maps to navigate.
+Clientes cercanos => Nearby customers
+Cerca de => Near
+Elegir… => Choose…
+Radio (km) => Radius (km)
+Nadie dentro de ese radio. => Nobody within that radius.
+dentro de => within
+buenos candidatos para agrupar entregas. => good candidates to group deliveries.
+Clientes por zona => Customers by zone
+cl. => cust.
+Todo sale de las ventas y clientes que has registrado. => Everything comes from the sales and customers you have recorded.
+¿Quién compra…? => Who buys…?
+Compradores => Buyers
+Zonas: => Zones:
+Mejores clientes => Best customers
+Clientes frecuentes => Frequent customers
+Por tipo de precio => By price type
+¿A quién ofrecerle…? => Who should I offer … to?
+Clientes con compras que todavía no han comprado este producto, de mayor a menor gasto. => Customers with purchases who haven't bought this product yet, from highest to lowest spending.
+Sin datos aún. => No data yet.
+Contactos del teléfono => Phone contacts
+WhatsApp no permite que otras apps lean su lista de chats. Pero los contactos de tu WhatsApp son los mismos de tu teléfono, así que se importan desde ahí. Se hace una vez; después los eliges directo en Clientes o al vender. => WhatsApp doesn't let other apps read its chat list. But your WhatsApp contacts are the same as your phone contacts, so they are imported from there. You do it once; afterwards you pick them in Customers or when selling.
+📲 Elegir contactos del teléfono => 📲 Pick contacts from the phone
+📁 Importar archivo de contactos (.vcf) => 📁 Import contacts file (.vcf)
+En iPhone: => On iPhone:
+normalmente se hace así. Abre Contactos, toca un contacto, Compartir contacto y Guardar en Archivos. Después toca el botón de arriba y elige ese archivo. Para traer muchos contactos a la vez: en Safari entra a icloud.com/contacts, selecciona todos, toca el engranaje y Exportar vCard. => this is usually how it's done. Open Contacts, tap a contact, Share Contact and Save to Files. Then tap the button above and choose that file. To bring in many contacts at once: in Safari go to icloud.com/contacts, select all, tap the gear and Export vCard.
+O pega una lista => Or paste a list
+Una persona por línea, por ejemplo: => One person per line, for example:
+Leer lista => Read list
+contactos encontrados => contacts found
+Buscar… => Search…
+Seleccionar visibles => Select visible
+Ninguno => None
+Importar => Import
+Ya existe => Already exists
+Rentabilidad => Profitability
+Verde desde margen % => Green from margin %
+Rojo por debajo de % => Red below %
+Valores por defecto => Default values
+% de ganancia a reinvertir => % of profit to reinvest
+Efectivo inicial $ => Starting cash $
+Guardar ajustes => Save settings
+ej. => e.g.
+Tipos de cliente (una por línea) => Customer types (one per line)
+Tipos de precio (una por línea) => Price types (one per line)
+El primero usa el precio habitual del producto. Si renombras uno, reasigna el precio a tus clientes. => The first one uses the product's usual price. If you rename one, reassign the price to your customers.
+“Nuevo” hasta (días) => “New” until (days)
+“Inactivo” tras (días) => “Inactive” after (days)
+“Frecuente” desde (compras) => “Frequent” from (purchases)
+Copias de seguridad => Backups
+Tus datos viven solo en este iPhone. Haz una copia con frecuencia y guárdala en Archivos o iCloud. => Your data lives only on this iPhone. Make a backup often and save it in Files or iCloud.
+Descargar copia (JSON) => Download backup (JSON)
+Restaurar copia => Restore backup
+Seguridad => Security
+Bloqueo con PIN en este dispositivo. => PIN lock on this device.
+Crear PIN => Create PIN
+Cambiar PIN => Change PIN
+Quitar PIN => Remove PIN
+Crea un PIN (mínimo 4 dígitos) => Create a PIN (at least 4 digits)
+Introduce tu PIN => Enter your PIN
+Guardar PIN => Save PIN
+Entrar => Enter
+Ajustes guardados => Settings saved
+Archivo no válido => Invalid file
+Buscando… => Searching…
+Cantidad inválida => Invalid quantity
+Cliente guardado => Customer saved
+Compra registrada => Purchase recorded
+Copia restaurada => Backup restored
+Elige un producto => Choose a product
+Escribe la dirección => Enter the address
+Escribe un número de WhatsApp válido (con código de área) => Enter a valid WhatsApp number (with area code)
+Esto reemplazará los datos actuales. ¿Continuar? => This will replace your current data. Continue?
+Falta el nombre del cliente => Customer name is missing
+Falta el nombre del producto => Product name is missing
+Falta el nombre => Name is missing
+Guardado => Saved
+Importa tus contactos una vez; después los eliges en la lista de clientes => Import your contacts once; then pick them from the customer list
+No hay contactos nuevos para importar => There are no new contacts to import
+No se encontraron contactos en el archivo => No contacts found in the file
+No se encontraron contactos => No contacts found
+No se encontró esa dirección => That address was not found
+No se pudo abrir tus contactos => Could not open your contacts
+No se pudo obtener la ubicación => Could not get your location
+contactos importados => contacts imported
+Indica cantidad comprada y total pagado => Enter quantity purchased and total paid
+Introduce el precio de venta => Enter the sale price
+Mensaje copiado => Message copied
+Monto inválido => Invalid amount
+Mínimo 4 dígitos => At least 4 digits
+PIN guardado => PIN saved
+PIN incorrecto => Wrong PIN
+Precio guardado => Price saved
+Precio inválido => Invalid price
+Producto guardado => Product saved
+Registrado => Recorded
+Sin conexión para buscar => No connection to search
+Sin geolocalización => Geolocation not available
+Ubicación añadida => Location added
+Venta guardada => Sale saved
+Solo hay => Only
+en stock. => in stock.
+¿Registrar de todos modos? => Record anyway?
+¿Guardar de todos modos? => Save anyway?
+¿Usar ese cliente? (Cancelar = crear uno nuevo) => Use that customer? (Cancel = create a new one)
+¿Añadir el interés a ese cliente? => Add the inquiry to that customer?
+¿Eliminar cliente? Sus ventas se conservan como ventas sin cliente. => Delete customer? Their sales are kept as sales without a customer.
+¿Eliminar esta venta? => Delete this sale?
+¿Eliminar producto? Las ventas pasadas se conservan. => Delete product? Past sales are kept.
+Eliminar cliente => Delete customer
+Fecha => Date
+Tipo => Type
+Costo mercancía => Cost of goods
+Otros => Other
+Fondo vehículo => Vehicle fund
+Margen % => Margin %
+Monto => Amount
+Origen => Source
+Latitud => Latitude
+Longitud => Longitude
+Total => Total
+Entrega => Delivery
+Ya existe => Already exists
+Mapa => Map
+Delivery => Delivery
+`;
+const EN_PAIRS = EN_RAW.trim().split('\n').map(l => { const i = l.indexOf(' => '); return [l.slice(0, i), l.slice(i + 4)]; })
+  .filter(p => p[0] && p[1] !== undefined).sort((a, b) => b[0].length - a[0].length)
+  .map(([a, b]) => [new RegExp('(?<![\\p{L}\\p{N}])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'gu'), b]);
+const _isEn = () => typeof S !== 'undefined' && S.settings && S.settings.lang === 'en';
+function tr(s) {
+  if (!s || !_isEn()) return s;
+  let o = s;
+  for (const [re, b] of EN_PAIRS) { re.lastIndex = 0; if (re.test(o)) { re.lastIndex = 0; o = o.replace(re, b); } }
+  return o;
+}
+function _trText(n) {
+  const cur = n.data;
+  if (n.__es === undefined || (cur !== n.__en && cur !== n.__es)) n.__es = cur;
+  const out = _isEn() ? tr(n.__es) : n.__es;
+  if (out !== cur) { n.__en = out; n.data = out; }
+}
+function _trAttrs(el) {
+  for (const a of ['placeholder', 'aria-label', 'title']) {
+    if (!el.hasAttribute || !el.hasAttribute(a)) continue;
+    const k = '__' + a, cur = el.getAttribute(a);
+    if (el[k] === undefined || (cur !== el[k + 'en'] && cur !== el[k])) el[k] = cur;
+    const out = _isEn() ? tr(el[k]) : el[k];
+    if (out !== cur) { el[k + 'en'] = out; el.setAttribute(a, out); }
+  }
+}
+function trTree(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { if (root.parentElement && !['TEXTAREA', 'SCRIPT', 'STYLE'].includes(root.parentElement.tagName)) _trText(root); return; }
+  if (root.nodeType !== 1) return;
+  _trAttrs(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    if (n.nodeType === 3) { if (!['TEXTAREA', 'SCRIPT', 'STYLE'].includes(n.parentElement.tagName)) _trText(n); } else _trAttrs(n);
+  }
+}
+new MutationObserver(recs => {
+  for (const r of recs) {
+    if (r.type === 'characterData') trTree(r.target);
+    else if (r.type === 'attributes') _trAttrs(r.target);
+    else r.addedNodes.forEach(trTree);
+  }
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+const _confirm = window.confirm.bind(window);
+window.confirm = m => _confirm(tr(m));
+window.trAll = () => trTree(document.body);
+
 /* BUSINESS CONTROL — módulo CRM (clientes). Se carga ANTES de app.js; solo usa sus globales al ejecutarse. */
 'use strict';
 const cNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -189,6 +667,7 @@ function custBlock(d) {
   const opts = [...S.customers].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}" ${d.cid === c.id ? 'selected' : ''}>${esc(c.name)}${c.zone ? ' · ' + esc(c.zone) : ''}</option>`).join('');
   return `<label>Cliente</label><select id="sc" onchange="onCust()"><option value="">Sin cliente (venta anónima)</option><option value="__new" ${d.cid === '__new' ? 'selected' : ''}>＋ Nuevo cliente…</option>${opts}</select>
   <div id="ncf" ${d.cid === '__new' ? '' : 'hidden'}>
+   <button class="btn alt sm" data-act="cpick1">📲 Elegir de mis contactos</button>
    <input id="nn" placeholder="Nombre" value="${esc(nc.name)}" style="margin-top:8px"><input id="np" inputmode="tel" placeholder="Teléfono" value="${esc(nc.phone)}" style="margin-top:8px">
    <input id="nz" list="zl" placeholder="Zona o ciudad" value="${esc(nc.zone)}" style="margin-top:8px"><datalist id="zl">${S.settings.zones.map(z => `<option value="${esc(z)}">`).join('')}</datalist>
    <input id="nad" placeholder="Dirección (opcional)" value="${esc(nc.address)}" style="margin-top:8px"></div>
@@ -221,10 +700,10 @@ function crmInfo(d, p) {
    <div class="hint">${T.ops ? `${T.ops} compras · última ${cDate(T.last)} · gastado ${money(T.spent)}` : 'Aún no ha comprado'}</div>`;
   if (sug) {
     const sTotal = r2(sug.v * qty), diff = total > 0 && Math.abs(total - sTotal) > 0.009;
-    h += `<div class="hint"><b>Precio sugerido:</b> ${money(sug.v)}/ud (${esc(sug.src)}) → ${money(sTotal)} por ${qty}.${diff ? ` Ahora llevas ${money(qty ? total / qty : 0)}/ud.` : ''}</div>`;
+    h += `<div class="hint"><b>Precio sugerido:</b> ${money(sug.v)}/${esc(unitName(p))} (${esc(sug.src)}) → ${money(sTotal)} total (cant. ${qty}).${diff ? ` Ahora llevas ${money(qty ? total / qty : 0)}/${esc(unitName(p))}.` : ''}</div>`;
     if (diff || !total) h += `<button class="btn alt sm" data-act="aplyprice" data-v="${sTotal}">Aplicar precio sugerido (${money(sTotal)})</button>`;
   } else h += `<div class="hint">Sin precio asignado a este cliente para ${esc(p.name)}.</div>`;
-  if (intr) h += `<div class="hint">Se le ofreció ${money(intr.price)}/ud el ${fdate(intr.date)}.</div>`;
+  if (intr) h += `<div class="hint">Se le ofreció ${money(intr.price)}/${esc(unitName(p))} (${fdate(intr.date)}).</div>`;
   box.innerHTML = h;
 }
 function crmResolveCustomer(d) {
@@ -251,7 +730,7 @@ function crmSaleLink(s) {
 
 /* ---------- Productos: precios por tipo ---------- */
 function tierInputs(p) {
-  return S.settings.priceTypes.slice(1).map((t, i) => `<label>Precio ${esc(t)} (por unidad, opcional)</label><input id="pt_${i}" inputmode="decimal" value="${p?.tiers?.[t] ?? ''}">`).join('');
+  return S.settings.priceTypes.slice(1).map((t, i) => `<label>${esc(t)}: precio por unidad (opcional)</label><input id="pt_${i}" inputmode="decimal" value="${p?.tiers?.[t] ?? ''}">`).join('');
 }
 function readTiers() {
   const o = {}; S.settings.priceTypes.slice(1).forEach((t, i) => { const v = num($('#pt_' + i)?.value); if (v > 0) o[t] = v; }); return o;
@@ -276,7 +755,7 @@ function crmHome() {
 
 /* ---------- Vista CLIENTES ---------- */
 function vClients() {
-  if (sub && sub.kind) return ({ cust: () => cProfile(sub.id), cform: () => cForm(sub.id), lead: () => cLeadForm(sub.id), map: cMap, ins: cInsights })[sub.kind]();
+  if (sub && sub.kind) return ({ cust: () => cProfile(sub.id), cform: () => cForm(sub.id), lead: () => cLeadForm(sub.id), map: cMap, ins: cInsights, import: cImport })[sub.kind]();
   const T = custStats(), n = { all: S.customers.length }; cState.forEach(s => n[s] = 0);
   S.customers.forEach(c => n[cStatus(c, T.get(c.id))]++);
   const fo = cFollow();
@@ -291,6 +770,7 @@ function vClients() {
    <div class="kpi" data-act="cst" data-s="Inactivo"><small>Inactivos</small><b>${n.Inactivo}</b></div></div>
   <div class="row mb"><button class="btn sm" data-act="cnew" style="margin:0">＋ Cliente</button><button class="btn alt sm" data-act="clead" data-id="" style="margin:0">＋ Potencial</button></div>
   <div class="row mb"><button class="btn alt sm" data-act="cmap" style="margin:0">🗺 Zonas y mapa</button><button class="btn alt sm" data-act="cins" style="margin:0">📊 Mi mercado</button></div>
+  <div class="mb"><button class="btn alt sm" data-act="cimp" style="margin:0">📲 Importar contactos (WhatsApp / teléfono)</button></div>
   ${fo.length ? `<div class="card"><h3>Seguimientos</h3>${fo.slice(0, 5).map(x => `<div class="item" data-act="cview" data-id="${x.c.id}"><div class="t"><b>${esc(x.c.name)}</b><small>${x.i.pid && prod(x.i.pid) ? esc(prod(x.i.pid).name) + ' · ' : ''}${esc(x.i.notes || '')}</small></div><div class="v ${x.i.follow <= cToday() ? 'neg' : ''}">${fdate(x.i.follow + 'T12:00')}</div></div>`).join('')}</div>` : ''}
   <div class="card"><input id="cfq" type="search" placeholder="Buscar nombre, teléfono, producto, zona…" value="${esc(cf.q)}" oninput="cFilt()">
    <div class="row">${sel('cfs', 'Estado', cState)}${sel('cfz', 'Zona', zones)}</div>
@@ -314,7 +794,7 @@ function cList() {
   if (!rows.length) return `<div class="mu">${S.customers.length ? 'Ningún cliente coincide.' : 'Aún no hay clientes. Se crean al registrar una venta o con “＋ Cliente”.'}</div>`;
   return `<div class="hint">${rows.length} cliente(s)</div>` + rows.map(({ c, t, st }) => `<div class="item" data-act="cview" data-id="${c.id}"><span class="dot s-${st}"></span>
    <div class="t"><b>${esc(c.name)}</b><small>${esc(st)}${c.zone ? ' · ' + esc(c.zone) : ''}${t.top ? ' · ' + esc(t.top) : ''}${t.ops ? ' · últ. ' + cDate(t.last) : ''}</small></div>
-   <div class="v">${money(t.spent)}<br><small class="mu">${t.ops} op.</small></div></div>`).join('');
+   <div class="v">${money(t.spent)}<br><small class="mu">${t.ops}×</small></div></div>`).join('');
 }
 window.cFilt = () => {
   const g = id => $('#' + id)?.value ?? '';
@@ -344,7 +824,7 @@ function cProfile(id) {
    <div class="kpi"><small>Compras</small><b>${T.ops}</b></div><div class="kpi"><small>Unidades</small><b>${T.units}</b></div>
    <div class="kpi"><small>Gastado</small><b>${money(T.spent)}</b></div><div class="kpi"><small>Ganancia generada</small><b>${money(T.net)}</b></div>
    <div class="kpi"><small>Primera compra</small><b style="font-size:16px">${cDate(T.first)}</b></div><div class="kpi"><small>Última compra</small><b style="font-size:16px">${cDate(T.last)}</b></div></div>
-  <div class="card"><h3>Qué compra</h3>${prods.length ? prods.map(([, b], i) => `<div class="line"><span>${esc(b.name)}${i === 0 ? ' ⭐' : ''}</span><span>${b.units} uds · ${money(b.rev)} · ${b.ops}×</span></div>`).join('') + `<div class="hint">${T.nprod > 1 ? 'Compra varios productos.' : 'Interesado sobre todo en ' + esc(T.top) + '.'} Pickup ${T.pick} · Delivery ${T.del}</div>` : '<div class="mu">Sin compras todavía.</div>'}</div>
+  <div class="card"><h3>Qué compra</h3>${prods.length ? prods.map(([pid, b], i) => `<div class="line"><span>${esc(b.name)}${i === 0 ? ' ⭐' : ''}</span><span>${b.units} ${esc(plU(unitName(prod(pid)), b.units))} · ${money(b.rev)} · ${b.ops}×</span></div>`).join('') + `<div class="hint">${T.nprod > 1 ? 'Compra varios productos.' : 'Interesado sobre todo en ' + esc(T.top) + '.'} Pickup ${T.pick} · Delivery ${T.del}</div>` : '<div class="mu">Sin compras todavía.</div>'}</div>
   <div class="card"><h3>Precios de este cliente</h3>
    ${assigned.length ? assigned.map(x => `<div class="line"><span>${esc(x.p.name)} <small class="mu">(${esc(x.s.src)})</small></span><span>${money(x.s.v)}${c.prices?.[x.p.id] ? ` <a data-act="cpdel" data-id="${id}" data-p="${x.p.id}" style="color:var(--er)">✕</a>` : ''}</span></div>`).join('') : '<div class="mu">Sin precios asignados.</div>'}
    <label>Precio especial negociado</label><div class="row"><select id="cpp">${S.products.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><input id="cpv" inputmode="decimal" placeholder="$ por unidad"></div>
@@ -361,14 +841,14 @@ function cProfile(id) {
 /* ---------- Formularios ---------- */
 function cForm(id) {
   const c = id ? cCust(id) : cNew({}), st = S.settings;
-  const sel = (i, label, list, v) => `<label>${label}</label><select id="${i}">${list.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
-  return `<div class="card"><label>Nombre</label><input id="cn" value="${esc(c.name)}"><label>Teléfono</label><input id="cp" inputmode="tel" value="${esc(c.phone)}">
+  const sel = (i, label, list, v) => `<label>${label}</label><select id="${i}">${list.map(x => `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  return `<div class="card"><button class="btn alt sm" data-act="cpick1" style="margin:0 0 4px">📲 Elegir de mis contactos</button><label>Nombre</label><input id="cn" value="${esc(c.name)}"><label>Teléfono</label><input id="cp" inputmode="tel" value="${esc(c.phone)}">
   <label>Dirección</label><input id="ca" value="${esc(c.address)}"><label>Zona o ciudad</label><input id="cz" list="zl2" value="${esc(c.zone)}"><datalist id="zl2">${st.zones.map(z => `<option value="${esc(z)}">`).join('')}</datalist>
   <input type="hidden" id="cla" value="${c.lat ?? ''}"><input type="hidden" id="clo" value="${c.lng ?? ''}">
   <div class="hint" id="cgs">${cHasGeo(c) ? '✓ Ubicación guardada' : 'Sin ubicación geográfica'}</div>
   <div class="row"><button class="btn alt sm" data-act="cloc">📍 Mi ubicación</button><button class="btn alt sm" data-act="cgeo">🔎 Ubicar dirección</button></div>
   ${sel('ck', 'Tipo de cliente', st.kinds, c.kind)}${sel('ct', 'Tipo de precio', st.priceTypes, c.priceType)}
-  <label>Estado</label><select id="cso"><option value="">Automático (según compras)</option>${cState.map(s => `<option ${c.statusOverride === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+  <label>Estado</label><select id="cso"><option value="">Automático (según compras)</option>${cState.map(s => `<option value="${s}" ${c.statusOverride === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
   <label><input type="checkbox" id="cfd" ${c.freeDelivery ? 'checked' : ''} style="width:auto;margin-right:8px">Prefiere delivery gratuito</label>
   <label>Notas</label><textarea id="cnt">${esc(c.notes)}</textarea>
   <button class="btn" data-act="csave" data-id="${id || ''}">Guardar cliente</button><button class="btn alt" data-act="${id ? 'cview' : 'cgo'}" data-id="${id || ''}">Cancelar</button></div>`;
@@ -377,7 +857,7 @@ function cLeadForm(id) {
   const c = id ? cCust(id) : null;
   return `<div class="card">${c ? `<b>${esc(c.name)}</b>` : `<label>Nombre</label><input id="ln" placeholder="Nombre"><label>Teléfono</label><input id="lp" inputmode="tel"><label>Zona o ciudad</label><input id="lz" list="zl3"><datalist id="zl3">${S.settings.zones.map(z => `<option value="${esc(z)}">`).join('')}</datalist>`}
   <label>Producto de interés</label><select id="lpid"><option value="">—</option>${S.products.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
-  <div class="row"><div><label>Cantidad</label><input id="lq" inputmode="decimal"></div><div><label>Precio ofrecido (por ud)</label><input id="lpr" inputmode="decimal"></div></div>
+  <div class="row"><div><label>Cantidad</label><input id="lq" inputmode="decimal"></div><div><label>Precio ofrecido (por unidad)</label><input id="lpr" inputmode="decimal"></div></div>
   <div class="row"><div><label>Fecha de contacto</label><input type="date" id="ld" value="${cToday()}"></div><div><label>Próximo seguimiento</label><input type="date" id="lf"></div></div>
   <label>Notas</label><textarea id="lno"></textarea>
   <button class="btn" data-act="clsave" data-id="${id || ''}">Guardar</button><button class="btn alt" data-act="${id ? 'cview' : 'cgo'}" data-id="${id || ''}">Cancelar</button></div>`;
@@ -431,7 +911,7 @@ function cInsights() {
   <div class="card"><h3>¿Quién compra…?</h3><select id="ipid" onchange="cInsSel()">${pOpt(cIns.pid)}</select>
    <div class="line tot"><span>Compradores</span><span>${buyers.length}</span></div>
    ${Object.keys(zonesOf).length ? `<div class="hint">Zonas: ${Object.entries(zonesOf).map(([z, n]) => esc(z) + ' (' + n + ')').join(', ')}</div>` : ''}
-   ${L(buyers, r => cl(r, r.t.by[cIns.pid].units + ' uds · ' + money(r.t.by[cIns.pid].rev)))}
+   ${L(buyers, r => cl(r, r.t.by[cIns.pid].units + ' ' + plU(unitName(prod(cIns.pid)), r.t.by[cIns.pid].units) + ' · ' + money(r.t.by[cIns.pid].rev)))}
    ${pot.length ? `<div class="hint"><b>Potenciales interesados:</b></div>` + pot.map(r => cl(r, 'potencial')).join('') : ''}</div>
   <div class="card"><h3>Mejores clientes</h3>${L(top, r => cl(r, money(r.t.spent)))}</div>
   <div class="card"><h3>Clientes frecuentes</h3>${L(freq, r => cl(r, r.t.ops + ' compras'))}</div>
@@ -466,6 +946,80 @@ function csvCust() {
     S.customers.map(c => { const t = T.get(c.id); return [c.name, c.phone, c.address, c.zone, c.lat ?? '', c.lng ?? '', c.kind, c.priceType, cStatus(c, t), t.ops, t.units, t.spent, t.first ? dkey(t.first) : '', t.last ? dkey(t.last) : '', t.top, cDelMode(c, t)]; }));
 }
 
+
+/* ---------- Importar contactos (teléfono / WhatsApp) ---------- */
+let cImp = { list: [], sel: new Set(), q: '' };
+const cCanPick = () => !!(navigator.contacts && navigator.contacts.select && window.ContactsManager);
+function cParseVcf(txt) {
+  txt = txt.replace(/\r\n|\r/g, '\n').replace(/\n[ \t]/g, '');
+  const un = v => (v || '').replace(/\\,/g, ',').replace(/\;/g, ';').replace(/\\n/gi, ' ').trim();
+  const out = [];
+  txt.split(/BEGIN:VCARD/i).slice(1).forEach(b => {
+    let fn = un((/^FN[^:\n]*:(.*)$/im.exec(b) || [])[1]);
+    if (!fn) { const p = ((/^N[^:\n]*:(.*)$/im.exec(b) || [])[1] || '').split(';'); fn = un([p[1], p[0]].filter(Boolean).join(' ')); }
+    const tels = [...b.matchAll(/^(?:item\d+\.)?TEL[^:\n]*:(.*)$/gim)].map(m => m[1].trim()).filter(Boolean);
+    if (fn || tels[0]) out.push({ name: fn, phone: tels[0] || '' });
+  });
+  return out;
+}
+function cParsePaste(txt) {
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = /\+?\d[\d\s().\-]{5,}\d/.exec(l); const phone = m ? m[0].trim() : '';
+    const name = l.replace(m ? m[0] : '', '').replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, '').trim();
+    return { name, phone };
+  }).filter(x => x.name || x.phone);
+}
+function cImpRows() { return cImp.list.map((x, i) => ({ ...x, i })); }
+function cImpShown() {
+  const q = cNorm(cImp.q), dq = cDig(cImp.q);
+  return cImpRows().filter(r => !q || cNorm(r.name + ' ' + r.phone).includes(q) || (dq.length >= 3 && cDig(r.phone).includes(dq))).slice(0, 300);
+}
+function cImpCount() { return [...cImp.sel].filter(i => cImp.list[i] && !cFindDup(cImp.list[i])).length; }
+function cImpList() {
+  if (!cImp.list.length) return '';
+  return `<div class="card"><h3>${cImp.list.length} contactos encontrados</h3>
+   <input id="iq" type="search" placeholder="Buscar…" value="${esc(cImp.q)}" oninput="cImpQ()">
+   <div class="row"><button class="btn alt sm" data-act="cimpall">Seleccionar visibles</button><button class="btn alt sm" data-act="cimpnone">Ninguno</button></div>
+   <div id="cilist">${cImpListRows()}</div>
+   <button class="btn" id="cimpgo" data-act="cimpgo">Importar (${cImpCount()})</button></div>`;
+}
+function cImpListRows() {
+  return cImpShown().map(r => { const dup = cFindDup(r); return `<label class="item" style="margin:0"><input type="checkbox" style="width:22px;height:22px;flex:none" data-act="ctoggle" data-i="${r.i}" ${dup ? 'disabled' : ''} ${cImp.sel.has(r.i) && !dup ? 'checked' : ''}>
+   <div class="t"><b>${esc(r.name || r.phone)}</b><small>${esc(r.phone)}</small></div>${dup ? '<span class="chip">Ya existe</span>' : ''}</label>`; }).join('');
+}
+window.cImpQ = () => { cImp.q = $('#iq').value; $('#cilist').innerHTML = cImpListRows(); };
+function cImpSet(list) {
+  cImp = { list, sel: new Set(), q: '' };
+  list.forEach((x, i) => { if (!cFindDup(x)) cImp.sel.add(i); });
+  render();
+}
+function cImport() {
+  return `<div class="card"><h3>Contactos del teléfono</h3>
+   <div class="hint">WhatsApp no permite que otras apps lean su lista de chats. Pero los contactos de tu WhatsApp son los mismos de tu teléfono, así que se importan desde ahí. Se hace una vez; después los eliges directo en Clientes o al vender.</div>
+   ${cCanPick() ? `<button class="btn" data-act="cpickN">📲 Elegir contactos del teléfono</button>` : ''}
+   <button class="btn ${cCanPick() ? 'alt' : ''}" data-act="cvcf">📁 Importar archivo de contactos (.vcf)</button>
+   <input type="file" id="vcf" accept=".vcf,text/vcard,text/x-vcard,text/directory" multiple hidden>
+   <div class="hint"><b>En iPhone:</b> normalmente se hace así. Abre Contactos, toca un contacto, Compartir contacto y Guardar en Archivos. Después toca el botón de arriba y elige ese archivo. Para traer muchos contactos a la vez: en Safari entra a icloud.com/contacts, selecciona todos, toca el engranaje y Exportar vCard.</div></div>
+  <div class="card"><h3>O pega una lista</h3>
+   <textarea id="pl" placeholder="Una persona por línea, por ejemplo:&#10;Carlos Ruiz 416 555 1234&#10;Ana, 647 222 9999"></textarea>
+   <button class="btn alt" data-act="cparse">Leer lista</button></div>
+  ${cImpList()}
+  <button class="btn alt" data-act="cgo">Volver</button>`;
+}
+function cFill(name, phone) {
+  [['nn', 'np'], ['cn', 'cp']].forEach(([a, b]) => { if ($('#' + a)) { $('#' + a).value = name || ''; if ($('#' + b)) $('#' + b).value = phone || ''; } });
+  if ($('#sp')) updateCalc();
+}
+document.addEventListener('change', e => {
+  if (e.target.id !== 'vcf') return;
+  const files = [...e.target.files]; if (!files.length) return;
+  Promise.all(files.map(f => f.text())).then(txts => {
+    const list = txts.flatMap(cParseVcf);
+    if (!list.length) return toast('No se encontraron contactos en el archivo');
+    cImpSet(list);
+  }).catch(() => toast('Archivo no válido'));
+});
+
 /* ---------- Eventos ---------- */
 async function crmGeocode(q) {
   const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q=' + encodeURIComponent(q));
@@ -474,6 +1028,21 @@ async function crmGeocode(q) {
 async function crmClick(a, el, id) {
   const g = i => $('#' + i)?.value ?? '';
   switch (a) {
+    case 'cimp': go('clients', { kind: 'import', title: 'Importar contactos' }); return true;
+    case 'cvcf': $('#vcf').click(); return true;
+    case 'cpickN': { if (!cCanPick()) return true; try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: true });
+        const list = r.map(x => ({ name: (x.name && x.name[0]) || '', phone: (x.tel && x.tel[0]) || '' })).filter(x => x.name || x.phone); if (list.length) cImpSet(list); } catch (e) { toast('No se pudo abrir tus contactos'); } return true; }
+    case 'cpick1': {
+      if (cCanPick()) { try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: false }); if (r && r[0]) cFill((r[0].name && r[0].name[0]) || '', (r[0].tel && r[0].tel[0]) || ''); } catch (e) { toast('No se pudo abrir tus contactos'); } return true; }
+      if ($('#sp')) { readDraft(); window._keepDraft = true; }
+      toast('Importa tus contactos una vez; después los eliges en la lista de clientes'); go('clients', { kind: 'import', title: 'Importar contactos' }); return true; }
+    case 'cparse': { const list = cParsePaste(g('pl')); if (!list.length) { toast('No se encontraron contactos'); return true; } cImpSet(list); return true; }
+    case 'ctoggle': { const i = +el.dataset.i; el.checked ? cImp.sel.add(i) : cImp.sel.delete(i); const b = $('#cimpgo'); if (b) b.textContent = 'Importar (' + cImpCount() + ')'; return false; }
+    case 'cimpall': cImpShown().forEach(r => { if (!cFindDup(r)) cImp.sel.add(r.i); }); render(); return true;
+    case 'cimpnone': cImp.sel.clear(); render(); return true;
+    case 'cimpgo': { let n = 0; [...cImp.sel].sort((a, b) => a - b).forEach(i => { const r = cImp.list[i]; if (!r || cFindDup(r)) return; S.customers.push(cNew({ name: r.name || r.phone, phone: r.phone })); n++; });
+      if (!n) { toast('No hay contactos nuevos para importar'); return true; }
+      save(); cImp = { list: [], sel: new Set(), q: '' }; toast(n + ' contactos importados'); go('clients'); return true; }
     case 'cgo': go('clients'); return true;
     case 'cview': go('clients', { kind: 'cust', id, title: cCust(id)?.name || 'Cliente' }); return true;
     case 'cnew': go('clients', { kind: 'cform', title: 'Nuevo cliente' }); return true;
@@ -516,7 +1085,7 @@ async function crmClick(a, el, id) {
 'use strict';
 const KEY = 'bc_v1';
 const DEF = {
-  settings: { greenMin: 20, redBelow: 0, vehicleWeekly: 220, fundPickup: 2, fundDelivery: 5, driverPay: 10, gas: 5, other: 0, reinvestPct: 50, initialCash: 0, pinHash: '', driverPhone: '',
+  settings: { greenMin: 20, redBelow: 0, vehicleWeekly: 220, fundPickup: 2, fundDelivery: 5, driverPay: 10, gas: 5, other: 0, reinvestPct: 50, initialCash: 0, pinHash: '', driverPhone: '', lang: 'es',
     zones: ['Toronto', 'Scarborough', 'Pickering', 'Markham', 'Mississauga', 'Otras zonas'],
     kinds: ['Cliente final', 'Revendedor', 'Mayorista', 'Distribuidor'],
     priceTypes: ['Cliente final', 'Revendedor', 'Mayorista', 'Precio especial negociado'],
@@ -537,7 +1106,15 @@ const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-CA'
 const pct = n => (isFinite(n) ? n.toFixed(1) : '0.0') + '%';
 const r2 = n => Math.round(n * 100) / 100;
 const dkey = d => { d = new Date(d); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const fdate = d => new Date(d).toLocaleDateString('es-CA', { day: 'numeric', month: 'short' });
+const LOC = () => S.settings.lang === 'en' ? 'en-CA' : 'es-CA';
+const fdate = d => new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' });
+const UNITS = ['unidad', 'caja', 'paquete', 'bolsa', 'botella', 'frasco', 'litro', 'kg', 'libra', 'docena', 'par', 'metro'];
+const unitName = p => (p && p.unit) || 'unidad';
+const plU = (u, n) => (n === 1 || /^(kg|g|lb|l|ml|oz)$/i.test(u)) ? u : (/[aeiou]$/i.test(u) ? u + 's' : u + 'es');
+function tempProd(d) { const np = d.np || {}, q = num(np.qty); return { id: '__newp', name: (np.name || '').trim() || 'Nuevo producto', unit: (np.unit || '').trim() || 'unidad', unitCost: q > 0 ? num(np.total) / q : 0, price: num(np.price), stock: q, tiers: {} }; }
+const getProd = d => d.pid === '__newp' ? tempProd(d) : prod(d.pid);
+function setLang(l) { S.settings.lang = l; save(); document.documentElement.lang = l; render(); renderLangBtn(); if (window.trAll) trAll(); if (!$('#lock').hidden) showLock(window._lockMode || 'ask'); }
+function renderLangBtn() { const b = $('#lang'); if (b) b.textContent = S.settings.lang === 'en' ? 'EN · ES' : 'ES · EN'; }
 const todayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const weekStart = () => { const d = todayStart(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 const monthStart = () => { const d = todayStart(); d.setDate(1); return d; };
@@ -563,7 +1140,7 @@ const prod = id => S.products.find(p => p.id === id);
 /* ---------- Navegación ---------- */
 let view = 'home', draft = null, hist = { tab: 'sales', from: '', to: '', pid: '' }, sub = null;
 const TITLES = { home: 'Resumen', sale: 'Nueva venta', clients: 'Clientes', products: 'Productos', fund: 'Fondo del vehículo', history: 'Historial', settings: 'Ajustes' };
-function go(v, s) { view = v; sub = s || null; if (v === 'sale' && !s) draft = null; render(); window.scrollTo(0, 0); }
+function go(v, s) { view = v; sub = s || null; if (v === 'sale' && !s) { if (window._keepDraft) window._keepDraft = false; else draft = null; } else if (v !== 'clients') window._keepDraft = false; render(); window.scrollTo(0, 0); }
 function render() {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('#title').textContent = sub && sub.title || TITLES[view];
@@ -602,11 +1179,11 @@ function vHome() {
     <div class="kpi"><small>Ganancia bruta</small><b>${money(T.gross)}</b></div>
     <div class="kpi"><small>Gastos (gasolina, conductora, otros)</small><b>${money(T.exp)}</b></div>
     <div class="kpi"><small>Inversión en mercancía</small><b>${money(T.purchases)}</b></div>
-    <div class="kpi"><small>Inventario (${T.invUnits} uds)</small><b>${money(T.invValue)}</b></div>
+    <div class="kpi"><small>Inventario (${S.products.length} producto(s))</small><b>${money(T.invValue)}</b></div>
     <div class="kpi"><small>Para reinvertir (${S.settings.reinvestPct}%)</small><b>${money(T.reinvest)}</b></div>
   </div>
   <div class="card"><h3>Fondo del vehículo</h3>
-    <div class="line"><span>${money(T.fundBal)} de ${money(S.settings.vehicleWeekly)}</span><span class="mu">${pct(Math.min(100, T.fundBal / S.settings.vehicleWeekly * 100 || 0))}</span></div>
+    <div class="line"><span>${money(T.fundBal)} / ${money(S.settings.vehicleWeekly)}</span><span class="mu">${pct(Math.min(100, T.fundBal / S.settings.vehicleWeekly * 100 || 0))}</span></div>
     <div class="bar"><i style="width:${Math.max(0, Math.min(100, T.fundBal / S.settings.vehicleWeekly * 100 || 0))}%"></i></div></div>
   ${crmHome()}
   <div class="card"><h3>Últimos 7 días</h3>${chart7()}</div>
@@ -617,7 +1194,7 @@ function vHome() {
 function chart7() {
   const days = [];
   for (let i = 6; i >= 0; i--) { const d = todayStart(); d.setDate(d.getDate() - i); days.push(d); }
-  const data = days.map(d => { const k = dkey(d); const a = S.sales.filter(s => dkey(s.date) === k); return { l: ['D', 'L', 'M', 'X', 'J', 'V', 'S'][d.getDay()], rev: a.reduce((t, s) => t + s.rev, 0), net: a.reduce((t, s) => t + s.net, 0) }; });
+  const data = days.map(d => { const k = dkey(d); const a = S.sales.filter(s => dkey(s.date) === k); return { l: (S.settings.lang === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'L', 'M', 'X', 'J', 'V', 'S'])[d.getDay()], rev: a.reduce((t, s) => t + s.rev, 0), net: a.reduce((t, s) => t + s.net, 0) }; });
   const max = Math.max(1, ...data.map(x => x.rev));
   const bars = data.map((x, i) => { const h = x.rev / max * 80, hn = Math.max(0, x.net) / max * 80, X = 8 + i * 44;
     return `<rect x="${X}" y="${90 - h}" width="30" height="${h}" rx="4" fill="#bfe8d3"/><rect x="${X}" y="${90 - hn}" width="30" height="${hn}" rx="4" fill="#14684b"/><text x="${X + 15}" y="104" text-anchor="middle">${x.l}</text>`; }).join('');
@@ -630,14 +1207,15 @@ function vProducts() {
   if (sub && sub.kind === 'restock') return restockForm(sub.id);
   return `<button class="btn" style="margin:0 0 12px" data-act="pnew">＋ Nuevo producto</button>
   <div class="card">${S.products.length ? S.products.map(p => `
-   <div class="item" data-act="pedit" data-id="${p.id}"><div class="t"><b>${esc(p.name)}</b><small>${esc(p.supplier || 'Sin proveedor')} · costo ${money(p.unitCost)}/ud · precio ${money(p.price)}</small></div>
-   <div class="v ${p.stock <= 0 ? 'neg' : ''}">${p.stock}<br><small class="mu">en stock</small></div></div>`).join('') : '<div class="mu">Aún no hay productos.</div>'}</div>`;
+   <div class="item" data-act="pedit" data-id="${p.id}"><div class="t"><b>${esc(p.name)}</b><small>${esc(p.supplier || 'Sin proveedor')} · costo ${money(p.unitCost)}/${esc(unitName(p))} · precio ${money(p.price)}</small></div>
+   <div class="v ${p.stock <= 0 ? 'neg' : ''}">${p.stock}<br><small class="mu">${esc(plU(unitName(p), p.stock))}</small></div></div>`).join('') : '<div class="mu">Aún no hay productos.</div>'}</div>`;
 }
 function pForm(id) {
   const p = id ? prod(id) : null;
   return `<div class="card">
-  <label>Nombre</label><input id="pn" value="${esc(p?.name)}" placeholder="Cajas de ...">
+  <label>Nombre</label><input id="pn" value="${esc(p?.name)}" placeholder="Ej: miel, café, ropa, tornillos…">
   <label>Proveedor</label><input id="ps" value="${esc(p?.supplier)}">
+  <label>Se vende por (unidad de medida)</label><input id="pun" list="ul" value="${esc(p?.unit || 'unidad')}" placeholder="unidad, caja, kg, litro…"><datalist id="ul">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
   ${p ? '' : `<div class="row"><div><label>Cantidad comprada</label><input id="pq" inputmode="decimal" value="" oninput="pcalc()"></div>
   <div><label>Precio de adquisición total</label><input id="pt" inputmode="decimal" oninput="pcalc()"></div></div>`}
   <div class="hint" id="pu">${p ? '' : 'Costo unitario: —'}</div>
@@ -652,19 +1230,23 @@ function pForm(id) {
 window.pcalc = () => { const q = num($('#pq').value), t = num($('#pt').value); $('#pu').textContent = q > 0 ? `Costo unitario: ${money(t / q)} (${money(t)} ÷ ${q})` : 'Costo unitario: —'; };
 function restockForm(id) {
   const p = prod(id);
-  return `<div class="card"><b>${esc(p.name)}</b><div class="hint">Stock actual ${p.stock} · costo actual ${money(p.unitCost)}/ud. El costo se promedia con el inventario existente.</div>
+  return `<div class="card"><b>${esc(p.name)}</b><div class="hint">Stock actual ${p.stock} · costo actual ${money(p.unitCost)}/${esc(unitName(p))}. El costo se promedia con el inventario existente.</div>
   <div class="row"><div><label>Cantidad comprada</label><input id="rq" inputmode="decimal"></div><div><label>Precio total pagado</label><input id="rt" inputmode="decimal"></div></div>
   <button class="btn" data-act="rsave" data-id="${id}">Registrar compra</button><button class="btn alt" data-act="pedit" data-id="${id}">Cancelar</button></div>`;
 }
 
 /* ---------- Venta ---------- */
 function vSale() {
-  if (!S.products.length) return `<div class="card">Primero registra un producto en <b>Productos</b>.</div><button class="btn" data-act="go" data-v="products">Ir a productos</button>`;
-  const d = draft || (draft = { pid: S.products[0].id, qty: 1, total: '', type: 'pickup' });
+  const d = draft || (draft = { pid: S.products[0]?.id || '__newp', qty: 1, total: '', type: 'pickup' });
   const st = S.settings;
   return `<div class="card">
   ${custBlock(d)}
-  <label>Producto</label><select id="sp" onchange="onProd()">${S.products.map(p => `<option value="${p.id}" ${p.id === d.pid ? 'selected' : ''}>${esc(p.name)} (${p.stock})</option>`).join('')}</select>
+  <label>Producto</label><select id="sp" onchange="onProd()">${S.products.map(p => `<option value="${p.id}" ${p.id === d.pid ? 'selected' : ''}>${esc(p.name)} (${p.stock} ${esc(plU(unitName(p), p.stock))})</option>`).join('')}<option value="__newp" ${d.pid === '__newp' ? 'selected' : ''}>＋ Producto nuevo…</option></select>
+  <div id="npf" ${d.pid === '__newp' ? '' : 'hidden'}>
+   <input id="npn" placeholder="Nombre del producto (cualquiera)" value="${esc(d.np?.name)}" style="margin-top:8px" oninput="updateCalc()">
+   <input id="npu" list="ul" placeholder="Se vende por: unidad, caja, kg…" value="${esc(d.np?.unit)}" style="margin-top:8px" oninput="updateCalc()"><datalist id="ul">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
+   <div class="row" style="margin-top:8px"><input id="npq" inputmode="decimal" placeholder="Cantidad comprada" value="${esc(d.np?.qty)}" oninput="updateCalc()"><input id="npt" inputmode="decimal" placeholder="Total pagado $" value="${esc(d.np?.total)}" oninput="updateCalc()"></div>
+   <div class="hint">Se guarda en tu catálogo y registra la compra. El costo por unidad se calcula solo.</div></div>
   <div class="row"><div><label>Cantidad</label><input id="sq" inputmode="decimal" value="${d.qty}" oninput="updateCalc()"></div>
   <div><label>Precio total de venta</label><input id="st" inputmode="decimal" value="${d.total}" placeholder="0.00" oninput="updateCalc()"></div></div>
   <div class="hint" id="sh"></div>
@@ -689,16 +1271,17 @@ function readDraft() {
   const type = draft.type;
   Object.assign(draft, { pid: g('sp'), qty: num(g('sq')), total: g('st'), other: g('so'), fund: g('sf') });
   if (type === 'delivery') Object.assign(draft, { customer: g('dc'), address: g('da'), nav: g('dn'), tin: g('dti'), tout: g('dtr'), gas: g('dg'), driver: g('dd'), notes: g('di') });
+  if ($('#npn')) draft.np = { name: g('npn'), unit: g('npu'), qty: g('npq'), total: g('npt'), price: '' };
   crmRead(draft);
   return draft;
 }
-window.onProd = () => { const p = prod($('#sp').value); if (p && !num($('#st').value)) $('#st').value = ''; updateCalc(); };
+window.onProd = () => { if ($('#npf')) $('#npf').hidden = $('#sp').value !== '__newp'; updateCalc(); };
 window.updateCalc = () => {
   if (!$('#calc')) return;
-  const d = readDraft(), p = prod(d.pid); if (!p) return;
+  const d = readDraft(), p = getProd(d); if (!p) return;
   crmInfo(d, p);
   const qty = d.qty, total = num(d.total), st = S.settings, del = d.type === 'delivery';
-  $('#sh').textContent = `Costo ${money(p.unitCost)}/ud · precio habitual ${money(p.price)} · stock ${p.stock}` + (qty > p.stock ? ' ⚠ cantidad mayor al stock' : '');
+  $('#sh').textContent = d.pid === '__newp' ? `Costo ${money(p.unitCost)}/${unitName(p)} (calculado de tu compra)` : `Costo ${money(p.unitCost)}/${unitName(p)} · precio habitual ${money(p.price)} · stock ${p.stock} ${plU(unitName(p), p.stock)}` + (qty > p.stock ? ' ⚠ cantidad mayor al stock' : '');
   const o = { gas: del ? num(d.gas) : 0, driver: del ? num(d.driver) : 0, other: num(d.other), fund: num(d.fund) };
   const c = calc(p.unitCost, qty, total, o);
   const cost = c.cogs + c.gas + c.driver + c.other + c.fund;
@@ -735,12 +1318,17 @@ window.updateCalc = () => {
 window.tgCalc = () => { $('#tgo').textContent = money(r2((window._tgBase || 0) + num($('#tg').value))); };
 
 function saleSave() {
-  const d = readDraft(), p = prod(d.pid), total = num(d.total), del = d.type === 'delivery';
+  const d = readDraft(), total = num(d.total), del = d.type === 'delivery';
+  let p = getProd(d);
   if (!p) return toast('Elige un producto');
+  if (d.pid === '__newp') { const np = d.np || {}; if (!(np.name || '').trim()) return toast('Falta el nombre del producto'); if (!(num(np.qty) > 0) || !(num(np.total) >= 0)) return toast('Indica cantidad comprada y total pagado'); }
   if (!(d.qty > 0)) return toast('Cantidad inválida');
   if (!(total > 0)) return toast('Introduce el precio de venta');
   if (d.qty > p.stock && !confirm(`Solo hay ${p.stock} en stock. ¿Registrar de todos modos?`)) return;
   const cid = crmResolveCustomer(d); if (cid === false) return;
+  if (d.pid === '__newp') { const np = d.np, q = num(np.qty), t = num(np.total);
+    p = { id: uid(), name: np.name.trim(), supplier: '', unit: (np.unit || '').trim() || 'unidad', price: r2(total / d.qty), tiers: {}, notes: '', qtyBought: q, totalCost: t, unitCost: t / q, stock: q };
+    S.products.push(p); S.purchases.push({ id: uid(), date: new Date().toISOString(), pid: p.id, name: p.name, qty: q, total: t }); }
   const o = { gas: del ? num(d.gas) : 0, driver: del ? num(d.driver) : 0, other: num(d.other), fund: num(d.fund) };
   const c = calc(p.unitCost, d.qty, total, o);
   const s = { id: uid(), date: new Date().toISOString(), cid, pid: p.id, name: p.name, qty: d.qty, unitCost: p.unitCost, type: d.type, ...c,
@@ -758,9 +1346,9 @@ function navLink(s) {
 }
 function deliveryMsg(s) {
   const eta = (s.tin || 0) + (s.tout || 0), cu = (typeof cCust === 'function' && cCust(s.cid)) || null;
-  return [`📦 *NUEVA ENTREGA*`, `👤 Cliente: ${s.customer || '—'}`, cu && cu.phone ? `📞 Teléfono: ${cu.phone}` : '', `📍 Dirección: ${s.address || '—'}`, `🗺 Mapa: ${navLink(s) || '—'}`,
+  return tr([`📦 *NUEVA ENTREGA*`, `👤 Cliente: ${s.customer || '—'}`, cu && cu.phone ? `📞 Teléfono: ${cu.phone}` : '', `📍 Dirección: ${s.address || '—'}`, `🗺 Mapa: ${navLink(s) || '—'}`,
     `🛒 Productos: ${s.name} × ${s.qty}`, s.notes ? `📝 Instrucciones: ${s.notes}` : '', `⏱ Tiempo estimado: ida ${s.tin || 0} min${s.tout ? ' · regreso ' + s.tout + ' min' : ''}${eta ? ' (total ' + eta + ' min)' : ''}`,
-    `💵 Tu pago: ${money(s.driver)}`].filter(Boolean).join('\n');
+    `💵 Tu pago: ${money(s.driver)}`].filter(Boolean).join('\n'));
 }
 function waNumber(v) { let d = String(v || '').replace(/\D/g, ''); if (d.length === 10) d = '1' + d; return d.length >= 11 ? d : ''; }
 function sendBlock(s) {
@@ -817,7 +1405,7 @@ function vHistory() {
     list = [...a].reverse().map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.st}"></span><div class="t"><b>${esc(s.name)} × ${s.qty}</b><small>${fdate(s.date)} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}${s.customer ? ' · ' + esc(s.customer) : ''}</small></div><div class="v">${t === 'sales' ? money(s.net) : money(s.gas + s.driver)}<br><small class="mu">${t === 'sales' ? pct(s.margin) : ''}</small></div></div>`).join('');
   } else if (t === 'purchases') {
     const a = S.purchases.filter(ok); sumTxt = `${a.length} compras · invertido ${money(r2(a.reduce((x, s) => x + s.total, 0)))}`;
-    list = [...a].reverse().map(s => `<div class="item"><div class="t"><b>${esc(s.name)} × ${s.qty}</b><small>${fdate(s.date)} · ${money(s.total / s.qty)}/ud</small></div><div class="v">${money(s.total)}</div></div>`).join('');
+    list = [...a].reverse().map(s => `<div class="item"><div class="t"><b>${esc(s.name)} × ${s.qty}</b><small>${fdate(s.date)} · ${money(s.total / s.qty)}/${esc(unitName(prod(s.pid)))}</small></div><div class="v">${money(s.total)}</div></div>`).join('');
   } else {
     const a = S.fund.filter(x => inRange(x.date)); sumTxt = `${a.length} movimientos · saldo ${money(r2(a.reduce((x, s) => x + s.amount, 0)))}`;
     list = [...a].reverse().map(s => `<div class="item"><div class="t"><b>${s.amount < 0 ? 'Pago de alquiler' : 'Aportación'}</b><small>${fdate(s.date)} ${esc(s.note || '')}</small></div><div class="v">${money(s.amount)}</div></div>`).join('');
@@ -829,7 +1417,7 @@ window.hfil = () => { hist.from = $('#hf').value; hist.to = $('#ht').value; hist
 function saleDetail(id) {
   const s = S.sales.find(x => x.id === id); if (!s) return '<div class="card">No encontrada.</div>';
   return `<div class="badge ${s.st} mb"><span class="dot ${s.st}"></span><span>${SL[s.st]} · ${money(s.net)} · ${pct(s.margin)}</span></div>
-  <div class="card"><b>${esc(s.name)} × ${s.qty}</b><div class="hint">${new Date(s.date).toLocaleString('es-CA')} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}</div>
+  <div class="card"><b>${esc(s.name)} × ${s.qty}</b><div class="hint">${new Date(s.date).toLocaleString(LOC())} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}</div>
   ${[['Ingreso', s.rev], ['Costo de mercancía', -s.cogs], ['Ganancia bruta', s.gross], ['Gasolina', -s.gas], ['Conductora', -s.driver], ['Otros gastos', -s.other], ['Aporte al fondo', -s.fund], ['Ganancia neta', s.net]].map(([l, v], i, a) => `<div class="line ${i === 2 || i === 7 ? 'tot' : ''}"><span>${l}</span><span>${money(v)}</span></div>`).join('')}</div>
   ${crmSaleLink(s)}
   ${s.type === 'delivery' ? `<div class="card"><div>${esc(s.customer)}<br><span class="mu">${esc(s.address)}</span></div></div>${sendBlock(s)}` : ''}
@@ -841,7 +1429,8 @@ function saleDetail(id) {
 function vSettings() {
   const st = S.settings;
   const f = (id, l, v) => `<div><label>${l}</label><input id="${id}" inputmode="decimal" value="${v}"></div>`;
-  return `<div class="card"><h3>Rentabilidad</h3><div class="row">${f('g1', 'Verde desde margen %', st.greenMin)}${f('g2', 'Rojo por debajo de %', st.redBelow)}</div>
+  return `<div class="card"><h3>Idioma / Language</h3><div class="seg"><button class="${st.lang !== 'en' ? 'on' : ''}" data-act="lang" data-l="es">Español</button><button class="${st.lang === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</button></div></div>
+  <div class="card"><h3>Rentabilidad</h3><div class="row">${f('g1', 'Verde desde margen %', st.greenMin)}${f('g2', 'Rojo por debajo de %', st.redBelow)}</div>
   <h3 style="margin-top:14px">Valores por defecto</h3>
   <div class="row">${f('g3', 'Meta semanal vehículo $', st.vehicleWeekly)}${f('g4', 'Gasolina por delivery $', st.gas)}</div>
   <div class="row">${f('g5', 'Pago conductora $', st.driverPay)}${f('g6', 'Otros gastos $', st.other)}</div>
@@ -863,7 +1452,7 @@ function download(name, text, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 const csvCell = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-const toCSV = (head, rows) => '﻿' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
+const toCSV = (head, rows) => '﻿' + [head.map(h => typeof tr === 'function' ? tr(h) : h), ...rows].map(r => r.map(csvCell).join(',')).join('\n');
 function csvSales(a) { return toCSV(['Fecha', 'Producto', 'Cantidad', 'Tipo', 'Cliente', 'Ingreso', 'Costo mercancía', 'Ganancia bruta', 'Gasolina', 'Conductora', 'Otros', 'Fondo vehículo', 'Ganancia neta', 'Margen %'],
   a.map(s => [dkey(s.date), s.name, s.qty, s.type, s.customer, s.rev, s.cogs, s.gross, s.gas, s.driver, s.other, s.fund, s.net, r2(s.margin)])); }
 const csvPurch = a => toCSV(['Fecha', 'Producto', 'Cantidad', 'Total', 'Costo unitario'], a.map(s => [dkey(s.date), s.name, s.qty, s.total, r2(s.total / s.qty)]));
@@ -875,7 +1464,7 @@ async function sha(t) {
   let h = 0; for (const c of 'bc|' + t) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h;
 }
 function showLock(mode) {
-  const L = $('#lock'); L.hidden = false;
+  window._lockMode = mode; const L = $('#lock'); L.hidden = false;
   L.innerHTML = `<h1>BUSINESS CONTROL</h1><p>${mode === 'set' ? 'Crea un PIN (mínimo 4 dígitos)' : 'Introduce tu PIN'}</p><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button class="btn" id="pgo">${mode === 'set' ? 'Guardar PIN' : 'Entrar'}</button>${mode === 'set' ? '<button class="btn" style="background:transparent;color:#bcd5c8" id="pcancel">Cancelar</button>' : ''}<div id="perr" class="hint" style="color:#ffb4b4"></div>`;
   $('#pin').focus();
   $('#pgo').onclick = async () => {
@@ -891,6 +1480,7 @@ document.addEventListener('click', async e => {
   const nb = e.target.closest('#nav button'); if (nb) return go(nb.dataset.v);
   const el = e.target.closest('[data-act]'); if (!el) return;
   const id = el.dataset.id, a = el.dataset.act;
+  if (a === 'lang') return setLang(el.dataset.l);
   if (await crmClick(a, el, id)) return;
   if (a === 'go') return go(el.dataset.v);
   if (a === 'pnew') return go('products', { kind: 'pform', title: 'Nuevo producto' });
@@ -898,7 +1488,7 @@ document.addEventListener('click', async e => {
   if (a === 'prestock') return go('products', { kind: 'restock', id, title: 'Reponer' });
   if (a === 'psave') {
     const name = $('#pn').value.trim(); if (!name) return toast('Falta el nombre');
-    const base = { name, supplier: $('#ps').value.trim(), price: num($('#pp').value), tiers: readTiers(), notes: $('#pno').value.trim() };
+    const base = { name, supplier: $('#ps').value.trim(), price: num($('#pp').value), unit: ($('#pun').value.trim() || 'unidad'), tiers: readTiers(), notes: $('#pno').value.trim() };
     if (id) { const p = prod(id); Object.assign(p, base, { unitCost: num($('#pc').value), stock: num($('#pe').value) }); }
     else { const q = num($('#pq').value), t = num($('#pt').value); if (!(q > 0)) return toast('Cantidad inválida');
       const p = { id: uid(), ...base, qtyBought: q, totalCost: t, unitCost: r2(t / q * 1) === t / q ? t / q : t / q, stock: q }; S.products.push(p);
@@ -944,10 +1534,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) windo
 
 /* ---------- Arranque ---------- */
 migrate();
+document.documentElement.lang = S.settings.lang || 'es';
 if (S.settings.pinHash) showLock('ask');
 if (navigator.storage?.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-render();
+render(); renderLangBtn(); $('#lang').onclick = () => setLang(S.settings.lang === 'en' ? 'es' : 'en');
+if (window.trAll) trAll();
 
 </script>
 </body>
