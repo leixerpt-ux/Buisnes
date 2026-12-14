@@ -169,6 +169,9 @@ svg text.sp-bc{font-size:34px;font-weight:900;fill:#f0cf7a;letter-spacing:2px;op
 .zchip{margin:6px 2px 0;font-size:13px;color:var(--g2);min-height:0}
 .chip{display:inline-block;padding:4px 10px;border-radius:14px;background:var(--g3);color:var(--g2);font-size:12.5px;font-weight:700;margin:0 6px 6px 0}
 
+.lbox{border:1.5px solid var(--bd);border-radius:16px;padding:12px 12px 4px;margin:12px 0;background:color-mix(in srgb,var(--g) 4%,transparent)}
+.lhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+
 </style>
 <title>DropBook</title>
 </head>
@@ -629,6 +632,9 @@ orden pendiente => pending order
 órdenes pendientes => pending orders
 Eliminar orden => Delete order
 Nueva orden => New order
+＋ Agregar otro producto => ＋ Add another product
+Quitar => Remove
+Total de la orden => Order total
 Orden guardada => Order saved
 Orden => Order
 Guardar orden => Save order
@@ -741,7 +747,7 @@ setTimeout(() => { try { checkBackup(); } catch (e) {} }, 2500);
 /* ---------- orden: acciones nuevas ---------- */
 const pad2 = n => String(n).padStart(2, '0');
 const dtLocal = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-window.totEdit = () => { draft.totEdited = true; updateCalc(); };
+
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
   if (a === 'wchip') {
@@ -752,7 +758,7 @@ document.addEventListener('click', e => {
   } else if (a === 'repeat') {
     const c = cCust(($('#sc') || {}).value); if (!c) return;
     const last = doneSales().filter(s => s.cid === c.id).sort((x, y) => y.date.localeCompare(x.date))[0]; if (!last) return;
-    readDraft(); if (S.products.some(p => p.id === last.pid)) draft.pid = last.pid; draft.qty = last.qty; draft.total = String(last.rev); draft.totEdited = true; draft.type = last.type; if (last.type === 'delivery') { draft.address = last.address || draft.address; draft.nav = last.nav || draft.nav; draft.notes = last.notes || ''; draft.km = last.km || ''; }
+    readDraft(); { const ln = itemsOf(last).filter(it => S.products.some(p => p.id === it.pid)).map(it => ({ pid: it.pid, qty: it.qty, total: String(it.rev), edited: true })); if (ln.length) draft.lines = ln; } draft.type = last.type; if (last.type === 'delivery') { draft.address = last.address || draft.address; draft.nav = last.nav || draft.nav; draft.notes = last.notes || ''; draft.km = last.km || ''; }
     const keep = draft; render(); draft = keep; toast(L('Última compra copiada. Ajusta lo que cambió.', 'Last purchase copied. Adjust what changed.'));
   } else if (a === 'ssend') {
     readDraft(); const raw = ($('#dwa')?.value || '').trim(); if (raw) { S.settings.driverPhone = raw; save(); }
@@ -772,7 +778,13 @@ const isDone = s => s.status !== 'pending';
 const doneSales = () => S.sales.filter(isDone);
 const pendingSales = () => S.sales.filter(s => s.status === 'pending');
 const isOpen = s => s.status === 'pending' || (s.status === undefined && !s.done);
-const reservedQty = pid => r2(pendingSales().filter(s => s.pid === pid).reduce((t, s) => t + s.qty, 0));
+const itemsOf = s => (s.items && s.items.length) ? s.items : [{ pid: s.pid, name: s.name, qty: s.qty, unitCost: s.unitCost, rev: s.rev, cogs: s.cogs }];
+const ensureItems = s => { if (!s.items || !s.items.length) s.items = itemsOf(s).map(i => ({ ...i })); return s.items; };
+const itemTxt = it => `${it.name} × ${it.qty}`;
+const itemsTxt = (s, sep) => itemsOf(s).map(itemTxt).join(sep || ' · ');
+const hasProd = (s, pid) => itemsOf(s).some(i => i.pid === pid);
+const itemNet = (s, it) => s.rev ? r2(s.net * it.rev / s.rev) : 0;
+const reservedQty = pid => r2(pendingSales().reduce((t, s) => t + itemsOf(s).filter(i => i.pid === pid).reduce((a, i) => a + i.qty, 0), 0));
 const coordsOf = s => { const m = /(?:ll=|q=|destination=|query=)(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/.exec(s.nav || ''); if (m) return { lat: +m[1], lng: +m[2] }; const c = cCust(s.cid); return c && cHasGeo(c) ? { lat: c.lat, lng: c.lng } : null; };
 const orderZone = s => { const c = cCust(s.cid); return (c && c.zone) || detectZone(s.address) || ''; };
 const orderNo = s => '#' + String(s.id).slice(-4).toUpperCase();
@@ -780,23 +792,25 @@ const orderNo = s => '#' + String(s.id).slice(-4).toUpperCase();
 /* ---------- completar / deshacer ---------- */
 function completeOrder(id, silent) {
   const s = S.sales.find(x => x.id === id); if (!s || s.status !== 'pending') return false;
-  const p = prod(s.pid);
-  if (p && s.qty > p.stock && !silent && !confirm(L(`Solo hay ${p.stock} en stock. ¿Marcar como hecha de todos modos?`, `Only ${p.stock} in stock. Mark as done anyway?`))) return false;
-  if (p) { p.stock = r2(p.stock - s.qty); s.unitCost = p.unitCost; }
-  Object.assign(s, calc(s.unitCost, s.qty, s.rev, { gas: s.gas || 0, driver: s.driver || 0, other: s.other || 0, fund: s.fund || 0 }));
+  const its = ensureItems(s);
+  const short = its.filter(i => { const p = prod(i.pid); return p && i.qty > p.stock; });
+  if (short.length && !silent && !confirm(L(`Stock insuficiente en: ${short.map(i => i.name + ' (hay ' + prod(i.pid).stock + ')').join(', ')}. ¿Marcar como hecha de todos modos?`, `Not enough stock for: ${short.map(i => i.name + ' (' + prod(i.pid).stock + ' left)').join(', ')}. Mark as done anyway?`))) return false;
+  its.forEach(i => { const p = prod(i.pid); if (p) { p.stock = r2(p.stock - i.qty); i.unitCost = p.unitCost; } i.cogs = r2(i.unitCost * i.qty); });
+  s.unitCost = its[0].unitCost;
+  Object.assign(s, calc(r2(its.reduce((t, i) => t + i.cogs, 0)), 1, s.rev, { gas: s.gas || 0, driver: s.driver || 0, other: s.other || 0, fund: s.fund || 0 }));
   s.created = s.created || s.date; s.doneAt = new Date().toISOString(); s.date = s.doneAt; s.status = 'done'; s.done = true;
-  if (s.fund > 0) S.fund.push({ id: uid(), date: s.date, amount: s.fund, saleId: s.id, note: 'Venta: ' + s.name });
+  if (s.fund > 0) S.fund.push({ id: uid(), date: s.date, amount: s.fund, saleId: s.id, note: 'Venta: ' + itemsTxt(s, ', ') });
   save(); return true;
 }
 function undoOrder(id) {
   const s = S.sales.find(x => x.id === id); if (!s || s.status !== 'done' || !s.doneAt) return false;
-  const p = prod(s.pid); if (p) p.stock = r2(p.stock + s.qty);
+  itemsOf(s).forEach(i => { const p = prod(i.pid); if (p) p.stock = r2(p.stock + i.qty); });
   S.fund = S.fund.filter(f => f.saleId !== s.id);
   s.status = 'pending'; s.done = false; s.date = s.created || s.date; delete s.doneAt; save(); return true;
 }
 function editOrder(id) {
   const s = S.sales.find(x => x.id === id); if (!s) return;
-  draft = { pid: s.pid, qty: s.qty, total: String(s.rev), totEdited: true, type: s.type, cid: s.cid || '', cq: s.customer || '', customer: s.customer, address: s.address, nav: s.nav, tin: s.tin || '', tout: s.tout || '', gas: s.gas, driver: s.driver, notes: s.notes, km: s.km || '', origin: s.origin, other: s.other, fund: s.fund, when: s.when ? toLocalInput(s.when) : '', editId: s.id };
+  draft = { lines: itemsOf(s).map(i => ({ pid: i.pid, qty: i.qty, total: String(i.rev), edited: true })), type: s.type, cid: s.cid || '', cq: s.customer || '', customer: s.customer, address: s.address, nav: s.nav, tin: s.tin || '', tout: s.tout || '', gas: s.gas, driver: s.driver, notes: s.notes, km: s.km || '', origin: s.origin, other: s.other, fund: s.fund, when: s.when ? toLocalInput(s.when) : '', editId: s.id };
   window._keepDraft = true; go('sale', null);
 }
 /* migración: ventas ya contadas pero con entrega programada hoy o después → órdenes pendientes (con confirmación) */
@@ -807,7 +821,7 @@ function ordersMigrate() {
   S.settings.ordersV = 1;
   if (cand.length && confirm(L(`Encontré ${cand.length} entrega(s) programadas para hoy o después que estaban contadas como ventas.\n\n¿Pasarlas a órdenes pendientes? (Se devuelve su stock y no cuentan como ganancia hasta que toques “Orden hecha”.)`, `I found ${cand.length} delivery(ies) scheduled for today or later that were counted as sales.\n\nMove them to pending orders? (Their stock is returned and they do not count as profit until you tap “Order done”.)`))) {
     try { localStorage.setItem('bc_v1_pre_orders', localStorage.getItem('bc_v1') || ''); } catch (e) {}
-    cand.forEach(s => { const p = prod(s.pid); if (p) p.stock = r2(p.stock + s.qty); S.fund = S.fund.filter(f => f.saleId !== s.id); s.created = s.date; s.status = 'pending'; s.done = false; });
+    cand.forEach(s => { ensureItems(s).forEach(i => { const p = prod(i.pid); if (p) p.stock = r2(p.stock + i.qty); }); S.fund = S.fund.filter(f => f.saleId !== s.id); s.created = s.date; s.status = 'pending'; s.done = false; });
   }
   save();
 }
@@ -818,7 +832,7 @@ function pendingCard() {
   const zc = {}; a.forEach(s => { const z = orderZone(s) || L('Sin zona', 'No area'); zc[z] = (zc[z] || 0) + 1; });
   return `<div class="card" data-nt><h3>${L('Órdenes pendientes', 'Pending orders')} · ${a.length}</h3>
    <div class="chips">${Object.entries(zc).sort((x, y) => y[1] - x[1]).map(([z, n]) => `<span class="chip">${esc(z)} ${n}</span>`).join('')}</div>
-   ${a.slice(0, 6).map(s => `<div class="item"><span class="dot ${s.when && Date.parse(s.when) < Date.now() ? 'red' : 'green'}" data-act="sopen" data-id="${s.id}"></span><div class="t" data-act="sopen" data-id="${s.id}"><b>${esc(s.customer || s.name)}</b><small>${s.when ? whenTxt(s.when) + ' · ' : ''}${esc(s.name)} × ${s.qty}${s.address ? ' · ' + esc(s.address) : ''}</small></div><button class="btn sm" data-act="odone" data-id="${s.id}">✓ ${L('Hecha', 'Done')}</button></div>`).join('')}
+   ${a.slice(0, 6).map(s => `<div class="item"><span class="dot ${s.when && Date.parse(s.when) < Date.now() ? 'red' : 'green'}" data-act="sopen" data-id="${s.id}"></span><div class="t" data-act="sopen" data-id="${s.id}"><b>${esc(s.customer || itemsTxt(s))}</b><small>${s.when ? whenTxt(s.when) + ' · ' : ''}${esc(itemsTxt(s))}${s.address ? ' · ' + esc(s.address) : ''}</small></div><button class="btn sm" data-act="odone" data-id="${s.id}">✓ ${L('Hecha', 'Done')}</button></div>`).join('')}
    ${a.length > 6 ? `<div class="hint">+${a.length - 6} ${L('más en Historial → Pendientes', 'more in History → Pending')}</div>` : ''}
    ${a.some(s => s.when) ? `<button class="btn alt sm" style="width:100%;margin:10px 0 0" data-act="rtgo">🗓 ${L('Ruta del día', 'Day route')}</button>` : ''}</div>`;
 }
@@ -858,7 +872,7 @@ function drawReceipt(ctx, s, W, real) {
   y += 54;
   // producto
   text(T('ENTREGAR', 'DELIVER'), pad, y, 26, '#5b7a6c', 800); y += 40;
-  y += text(`${s.name} × ${s.qty}`, pad, y, 56, '#0b2e22', 800, W - 2 * pad, 64) + 24;
+  itemsOf(s).forEach(it => { y += text(`${itemsOf(s).length > 1 ? '• ' : ''}${it.name} × ${it.qty}`, pad, y, 56, '#0b2e22', 800, W - 2 * pad, 64) + 14; }); y += 10;
   if (s.notes) { ctx.font = `600 40px ${FONT}`; const nl = wrapLines(ctx, s.notes, W - 2 * pad - 60), nh = nl.length * 50 + 74; fill(pad - 16, y, W - 2 * pad + 32, nh, '#fff3c4', 22); text(T('NOTAS', 'NOTES'), pad + 14, y + 16, 24, '#8a6d00', 800); text(s.notes, pad + 14, y + 52, 40, '#4a3a00', 600, W - 2 * pad - 60, 50); y += nh + 26; }
   // datos
   const stats = [[s.km > 0 ? `${s.km} km` : '—', T('Distancia (ida)', 'Distance (one way)')], [s.driver ? money(s.driver) : '—', T('Tu pago', 'Your pay')]];
@@ -878,7 +892,7 @@ async function orderImage(s) {
 }
 const RC = {};
 function prepReceipt(s) {
-  const key = JSON.stringify([s.when, s.address, s.customer, s.notes, s.qty, s.driver, s.km, s.status, s.name, s.nav, S.settings.lang]);
+  const key = JSON.stringify([s.when, s.address, s.customer, s.notes, itemsTxt(s), s.driver, s.km, s.status, s.nav, S.settings.lang]);
   if (RC[s.id] && RC[s.id].key === key) return RC[s.id].p;
   const e = RC[s.id] = { key, res: null }; e.p = orderImage(s).then(r => { e.res = r; const box = document.getElementById('rcimg'); if (box && box.dataset.id == s.id) box.innerHTML = `<img src="${r.url}" alt="receipt" style="width:100%;border-radius:14px;border:1px solid var(--bd)">`; return r; });
   return e.p;
@@ -986,9 +1000,9 @@ function custStats() {
   S.customers.forEach(c => m.set(c.id, { ops: 0, units: 0, spent: 0, net: 0, first: null, last: null, by: {}, del: 0, pick: 0 }));
   doneSales().forEach(s => {
     const t = m.get(s.cid); if (!t) return;
-    t.ops++; t.units += s.qty; t.spent += s.rev; t.net += s.net;
+    t.ops++; t.spent += s.rev; t.net += s.net;
     const d = new Date(s.date); if (!t.first || d < t.first) t.first = d; if (!t.last || d > t.last) t.last = d;
-    const b = t.by[s.pid] || (t.by[s.pid] = { name: s.name, units: 0, rev: 0, ops: 0 }); b.units += s.qty; b.rev += s.rev; b.ops++;
+    itemsOf(s).forEach(i => { t.units += i.qty; const b = t.by[i.pid] || (t.by[i.pid] = { name: i.name, units: 0, rev: 0, ops: 0 }); b.units += i.qty; b.rev += i.rev; b.ops++; });
     s.type === 'delivery' ? t.del++ : t.pick++;
   });
   m.forEach(t => {
@@ -1075,7 +1089,7 @@ function crmInfo(d, p) {
   let h = `<div style="margin-top:8px">${cChip(st, 's-' + st)} ${cChip(c.kind)} ${cChip(c.priceType)} ${T.ops ? cChip(cDelMode(c, T)) : ''}</div>
    <div class="hint">${T.ops ? `${T.ops} compras · última ${cDate(T.last)} · gastado ${money(T.spent)}` : 'Aún no ha comprado'}</div>`;
   const lastS = doneSales().filter(x => x.cid === c.id).sort((x, y) => y.date.localeCompare(x.date))[0];
-  if (lastS) h += `<button class="btn alt sm" style="width:100%;margin:8px 0 0" data-act="repeat" data-nt>↻ ${L('Repetir última compra', 'Repeat last purchase')}: ${esc(lastS.name)} × ${lastS.qty} · ${money(lastS.rev)}</button>`;
+  if (lastS) h += `<button class="btn alt sm" style="width:100%;margin:8px 0 0" data-act="repeat" data-nt>↻ ${L('Repetir última compra', 'Repeat last purchase')}: ${esc(itemsTxt(lastS, ', '))} · ${money(lastS.rev)}</button>`;
   if (sug) {
     const sTotal = r2(sug.v * qty), diff = total > 0 && Math.abs(total - sTotal) > 0.009;
     h += `<div class="hint"><b>Precio sugerido:</b> ${money(sug.v)}/${esc(unitName(p))} (${esc(sug.src)}) → ${money(sTotal)} total (cant. ${qty}).${diff ? ` Ahora llevas ${money(qty ? total / qty : 0)}/${esc(unitName(p))}.` : ''}</div>`;
@@ -1100,7 +1114,7 @@ function crmAfterSale(s, d) {
   const m = /(?:ll=|q=)(-?\d+\.?\d*),(-?\d+\.?\d*)/.exec(d.nav || '');
   if (m && !cHasGeo(c)) { c.lat = +m[1]; c.lng = +m[2]; }
   s.customer = c.name;
-  (c.interests || []).forEach(i => { if (!i.done && i.pid === s.pid) i.done = true; });   // consulta convertida en compra; se conserva el historial
+  (c.interests || []).forEach(i => { if (!i.done && hasProd(s, i.pid)) i.done = true; });   // consulta convertida en compra; se conserva el historial
 }
 function crmSaleLink(s) {
   const c = cCust(s.cid);
@@ -1211,7 +1225,7 @@ function cProfile(id) {
   <div class="card"><h3>Interés y seguimientos</h3>${(c.interests || []).length ? [...c.interests].reverse().map(i => `<div class="item"><div class="t"><b>${i.pid && prod(i.pid) ? esc(prod(i.pid).name) : 'Interés'}${i.qty ? ' × ' + i.qty : ''}${i.price ? ' · ofrecido ' + money(i.price) : ''}</b><small>${fdate(i.date + 'T12:00')}${i.follow ? ' · seguir ' + fdate(i.follow + 'T12:00') : ''} ${esc(i.notes || '')}</small></div>${i.done ? '<span class="mu">✔</span>' : i.follow ? `<button class="btn alt sm" style="width:auto;margin:0" data-act="cfdone" data-id="${id}" data-i="${i.id}">Hecho</button>` : ''}</div>`).join('') : '<div class="mu">Sin consultas registradas.</div>'}
    <button class="btn alt sm" data-act="clead" data-id="${id}">＋ Registrar interés / seguimiento</button></div>
   ${near.length ? `<div class="card"><h3>Clientes cerca (≤5 km)</h3>${near.map(x => `<div class="line" data-act="cview" data-id="${x.o.id}"><span>${esc(x.o.name)}</span><span class="mu">${x.km.toFixed(1)} km</span></div>`).join('')}</div>` : ''}
-  <div class="card"><h3>Operaciones</h3>${sales.length ? sales.map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.st}"></span><div class="t"><b>${esc(s.name)} × ${s.qty}</b><small>${fdate(s.date)} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}</small></div><div class="v">${money(s.rev)}</div></div>`).join('') : '<div class="mu">Sin operaciones.</div>'}</div>
+  <div class="card"><h3>Operaciones</h3>${sales.length ? sales.map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.st}"></span><div class="t"><b>${esc(itemsTxt(s))}</b><small>${fdate(s.date)} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}</small></div><div class="v">${money(s.rev)}</div></div>`).join('') : '<div class="mu">Sin operaciones.</div>'}</div>
   <button class="btn alt" data-act="cedit" data-id="${id}">Editar cliente</button>
   <button class="btn red" data-act="cdel" data-id="${id}">Eliminar cliente</button>
   <button class="btn alt" data-act="cgo">Volver</button>`;
@@ -1387,7 +1401,7 @@ function cImport() {
 }
 function cFill(name, phone) {
   [['nn', 'np'], ['cn', 'cp']].forEach(([a, b]) => { if ($('#' + a)) { $('#' + a).value = name || ''; if ($('#' + b)) $('#' + b).value = phone || ''; } });
-  if ($('#sc')) onCustType(true); else if ($('#sp')) updateCalc();
+  if ($('#sc')) onCustType(true); else if ($('#sp0')) updateCalc();
 }
 document.addEventListener('change', e => {
   if (e.target.id !== 'vcf') return;
@@ -1413,7 +1427,7 @@ async function crmClick(a, el, id) {
         const list = r.map(x => ({ name: (x.name && x.name[0]) || '', phone: (x.tel && x.tel[0]) || '' })).filter(x => x.name || x.phone); if (list.length) cImpSet(list); } catch (e) { toast('No se pudo abrir tus contactos'); } return true; }
     case 'cpick1': {
       if (cCanPick()) { try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: false }); if (r && r[0]) cFill((r[0].name && r[0].name[0]) || '', (r[0].tel && r[0].tel[0]) || ''); } catch (e) { toast('No se pudo abrir tus contactos'); } return true; }
-      if ($('#sp')) { readDraft(); window._keepDraft = true; }
+      if ($('#sp0')) { readDraft(); window._keepDraft = true; }
       toast('Importa tus contactos una vez; después los eliges en la lista de clientes'); go('clients', { kind: 'import', title: 'Importar contactos' }); return true; }
     case 'cparse': { const list = cParsePaste(g('pl')); if (!list.length) { toast('No se encontraron contactos'); return true; } cImpSet(list); return true; }
     case 'ctoggle': { const i = +el.dataset.i; el.checked ? cImp.sel.add(i) : cImp.sel.delete(i); const b = $('#cimpgo'); if (b) b.textContent = 'Importar (' + cImpCount() + ')'; return false; }
@@ -1431,8 +1445,8 @@ async function crmClick(a, el, id) {
     case 'cins': go('clients', { kind: 'ins', title: 'Mi mercado' }); return true;
     case 'cst': cf = { q: '', st: el.dataset.s, zone: '', pid: '', pt: '', kind: '', del: '' }; render(); return true;
     case 'ccsv': download('clientes.csv', csvCust(), 'text/csv'); return true;
-    case 'csale': draft = { pid: S.products[0]?.id, qty: 1, total: '', type: 'pickup', cid: id }; go('sale', {}); return true;
-    case 'aplyprice': $('#st').value = el.dataset.v; updateCalc(); return true;
+    case 'csale': draft = { lines: [{ pid: S.products[0]?.id || '__newp', qty: 1, total: '', edited: false }], type: 'pickup', cid: id }; go('sale', {}); return true;
+    case 'aplyprice': $('#st0').value = el.dataset.v; updateCalc(); return true;
     case 'cloc': navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { $('#cla').value = p.coords.latitude; $('#clo').value = p.coords.longitude; $('#cgs').textContent = '✓ Ubicación guardada (pulsa Guardar cliente)'; }, () => toast('No se pudo obtener la ubicación'), { enableHighAccuracy: true, timeout: 10000 }) : toast('Sin geolocalización'); return true;
     case 'cme': navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { cMe = { lat: p.coords.latitude, lng: p.coords.longitude }; render(); const s = $('#nref'); if (s) { s.value = '__me'; cNear(); } }, () => toast('No se pudo obtener la ubicación'), { enableHighAccuracy: true, timeout: 10000 }) : toast('Sin geolocalización'); return true;
     case 'cgeo': { const q = [g('ca'), g('cz')].filter(Boolean).join(', '); if (!q) { toast('Escribe la dirección'); return true; }
@@ -1571,7 +1585,7 @@ function reminderBlock(s) {
 }
 function homeDeliveries() {
   const a = upcomingDeliveries().slice(0, 4); if (!a.length) return '';
-  return `<div class="card" data-nt><h3>${L('Próximas entregas', 'Upcoming deliveries')}</h3>${a.map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${Date.parse(s.when) < Date.now() ? 'red' : 'green'}"></span><div class="t"><b>${esc(s.customer || s.name)}</b><small>${whenTxt(s.when)} · ${esc(s.name)} × ${s.qty}</small></div><div class="v ${Date.parse(s.when) < Date.now() ? 'neg' : ''}">${untilTxt(s.when)}</div></div>`).join('')}<button class="btn alt sm" style="width:100%;margin:10px 0 0" data-act="rtgo">🗓 ${L('Ruta del día: enviar todo en un mensaje', 'Day route: send everything in one message')}</button></div>`;
+  return `<div class="card" data-nt><h3>${L('Próximas entregas', 'Upcoming deliveries')}</h3>${a.map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${Date.parse(s.when) < Date.now() ? 'red' : 'green'}"></span><div class="t"><b>${esc(s.customer || itemsTxt(s))}</b><small>${whenTxt(s.when)} · ${esc(itemsTxt(s))}</small></div><div class="v ${Date.parse(s.when) < Date.now() ? 'neg' : ''}">${untilTxt(s.when)}</div></div>`).join('')}<button class="btn alt sm" style="width:100%;margin:10px 0 0" data-act="rtgo">🗓 ${L('Ruta del día: enviar todo en un mensaje', 'Day route: send everything in one message')}</button></div>`;
 }
 function banner(html, id) {
   const b = $('#banner'); b.innerHTML = `<div class="bn" data-nt>${html}<button data-act="bnclose" aria-label="close">✕</button></div>`; b.hidden = false; requestAnimationFrame(() => b.classList.add('on'));
@@ -1587,7 +1601,7 @@ function checkReminders() {
     const t = Date.parse(s.when);
     if (s.alerted !== s.when && now >= t - lead && now < t + 2 * 3600000) {
       s.alerted = s.when; changed = true;
-      const msg = L(`Entrega ${untilTxt(s.when)}: ${s.customer || s.name} · ${s.name} × ${s.qty}`, `Delivery ${untilTxt(s.when)}: ${s.customer || s.name} · ${s.name} × ${s.qty}`);
+      const msg = L(`Entrega ${untilTxt(s.when)}: ${s.customer || itemsTxt(s)} · ${itemsTxt(s, ', ')}`, `Delivery ${untilTxt(s.when)}: ${s.customer || itemsTxt(s)} · ${itemsTxt(s, ', ')}`);
       banner(`<span>⏰</span><div><b>${L('Recordatorio de entrega', 'Delivery reminder')}</b><br>${esc(msg)}</div><a data-act="sopen" data-id="${s.id}">${L('Ver', 'View')}</a>`);
       notifyNow(L('Entrega próxima', 'Upcoming delivery'), msg);
     }
@@ -1984,7 +1998,7 @@ function routeMsg(date) {
   const l = dayList(date), T = routeTotals(l), cu = s => (typeof cCust === 'function' && cCust(s.cid)) || null;
   const first = l.find(s => s.origin);
   const head = [`🗓 *RUTA DEL DÍA*`, `📅 ${dayTxt(date)}`, `📦 ${T.n} ${T.n === 1 ? 'entrega' : 'entregas'}${T.km ? ' · ' + T.km + ' km en total' : ''} · 💵 Tu pago total: ${money(T.pay)}`, first ? `🚩 Salida: ${first.origin}` : ''];
-  const stops = l.map((s, i) => [`*${i + 1}) 🕒 ${hhmm(s.when)} — ${s.customer || '—'}*`, cu(s) && cu(s).phone ? `📞 ${cu(s).phone}` : '', `📍 ${s.address || '—'}`, `🗺 ${navLink(s) || '—'}`, `🛒 ${s.name} × ${s.qty}`, s.notes ? `📝 ${s.notes}` : '', s.km > 0 ? `📏 ${s.km} km (ida)` : '', s.driver ? `💵 Pago: ${money(s.driver)}` : ''].filter(Boolean).join('\n'));
+  const stops = l.map((s, i) => [`*${i + 1}) 🕒 ${hhmm(s.when)} — ${s.customer || '—'}*`, cu(s) && cu(s).phone ? `📞 ${cu(s).phone}` : '', `📍 ${s.address || '—'}`, `🗺 ${navLink(s) || '—'}`, `🛒 ${itemsTxt(s, ', ')}`, s.notes ? `📝 ${s.notes}` : '', s.km > 0 ? `📏 ${s.km} km (ida)` : '', s.driver ? `💵 Pago: ${money(s.driver)}` : ''].filter(Boolean).join('\n'));
   return tr([head.filter(Boolean).join('\n'), ...stops, '¡Buen día! Avísame cuando termines cada entrega. 🙌'].join('\n\n'));
 }
 function vRoute() {
@@ -1995,7 +2009,7 @@ function vRoute() {
     <label>${L('¿Para qué día?', 'Which day?')}</label><input id="rdt" type="date" value="${RT.date}">
     <p class="gp" style="margin-top:8px;font-size:13px;color:var(--mu)">${L('Junta todas las entregas programadas de ese día, en orden de hora, en un solo mensaje. Prográmalo hoy y ella lo tiene listo al despertar.', 'Gathers every delivery scheduled that day, in time order, into a single message. Send it tonight and it is ready when she wakes up.')}</p></div>
   ${l.length ? `<div class="card"><h3>${dayTxt(RT.date)} · ${T.n} ${L('entregas', 'deliveries')}</h3>
-    ${l.map((s, i) => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot green"></span><div class="t"><b>${i + 1}. ${hhmm(s.when)} · ${esc(s.customer || s.name)}</b><small>${esc(s.address || L('Sin dirección', 'No address'))} · ${esc(s.name)} × ${s.qty}${s.km > 0 ? ' · ' + s.km + ' km' : ''}</small></div><b>${money(s.driver || 0)}</b></div>`).join('')}
+    ${l.map((s, i) => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot green"></span><div class="t"><b>${i + 1}. ${hhmm(s.when)} · ${esc(s.customer || itemsTxt(s))}</b><small>${esc(s.address || L('Sin dirección', 'No address'))} · ${esc(itemsTxt(s))}${s.km > 0 ? ' · ' + s.km + ' km' : ''}</small></div><b>${money(s.driver || 0)}</b></div>`).join('')}
     <div class="line"><span>${L('Distancia total (ida y vuelta)', 'Total distance (round trips)')}</span><b>${T.km} km</b></div>
     <div class="line"><span>${L('Pago total a quien entrega', 'Total pay to the driver')}</span><b>${money(T.pay)}</b></div>
     ${l.some(s => !s.address && !s.nav) ? `<div class="hint">⚠ ${L('Hay entregas sin dirección. Ábrelas y complétalas antes de enviar.', 'Some deliveries have no address. Open and complete them before sending.')}</div>` : ''}
@@ -2123,7 +2137,7 @@ function vHome() {
   const due = (typeof cFollow === 'function' ? cFollow() : []).filter(x => x.i.follow <= cToday()).length;
   if (due) al.push(['📞', L(`${due} seguimiento(s) pendiente(s)`, `${due} follow-up(s) due`), 'clients']);
   upcomingDeliveries().filter(x => Date.parse(x.when) - Date.now() < 86400000).slice(0, 2).forEach(x => al.push(['🚚', L(`Entrega ${untilTxt(x.when)}: ${x.customer || x.name}`, `Delivery ${untilTxt(x.when)}: ${x.customer || x.name}`), 'sale:' + x.id]));
-  const byP = {}; doneSales().forEach(x => { byP[x.name] = (byP[x.name] || 0) + x.net; });
+  const byP = {}; doneSales().forEach(x => itemsOf(x).forEach(i => { byP[i.name] = (byP[i.name] || 0) + itemNet(x, i); }));
   const star = Object.entries(byP).sort((a, b) => b[1] - a[1])[0];
   const cs = typeof custStats === 'function' ? custStats() : new Map();
   const best = S.customers.map(c => ({ c, t: cs.get(c.id) })).filter(x => x.t && x.t.spent > 0).sort((a, b) => b.t.spent - a.t.spent)[0];
@@ -2201,20 +2215,28 @@ function restockForm(id) {
 }
 
 /* ---------- Venta ---------- */
+function lineHtml(l, i, n) {
+  return `<div class="lbox" data-i="${i}"><div class="lhd"><b data-nt>${L('Producto', 'Product')}${n > 1 ? ' ' + (i + 1) : ''}</b>${n > 1 ? `<button class="btn red sm" style="width:auto;margin:0" data-act="rmline" data-i="${i}" data-nt>✕ ${L('Quitar', 'Remove')}</button>` : ''}</div>
+  <select id="sp${i}" onchange="onProd(${i})">${S.products.map(p => `<option value="${p.id}" ${p.id === l.pid ? 'selected' : ''}>${esc(p.name)} (${p.stock} ${esc(plU(unitName(p), p.stock))})</option>`).join('')}<option value="__newp" ${l.pid === '__newp' ? 'selected' : ''}>＋ Producto nuevo…</option></select>
+  <div id="npf${i}" ${l.pid === '__newp' ? '' : 'hidden'}>
+   <input id="npn${i}" placeholder="Nombre del producto (cualquiera)" value="${esc(l.np?.name)}" style="margin-top:8px" oninput="updateCalc()">
+   <input id="npu${i}" list="ul" placeholder="Se vende por: unidad, caja, kg…" value="${esc(l.np?.unit)}" style="margin-top:8px" oninput="updateCalc()">
+   <div class="row" style="margin-top:8px"><input id="npq${i}" inputmode="decimal" placeholder="Cantidad comprada" value="${esc(l.np?.qty)}" oninput="updateCalc()"><input id="npt${i}" inputmode="decimal" placeholder="Total pagado $" value="${esc(l.np?.total)}" oninput="updateCalc()"></div>
+   <div class="hint">Se guarda en tu catálogo y registra la compra. El costo por unidad se calcula solo.</div></div>
+  <div class="row"><div><label>Cantidad</label><input id="sq${i}" inputmode="decimal" value="${l.qty}" oninput="updateCalc()"></div>
+  <div><label>Precio total de venta</label><input id="st${i}" inputmode="decimal" value="${l.total}" placeholder="0.00" oninput="lineTot(${i})"></div></div>
+  <div class="hint" id="sh${i}"></div></div>`;
+}
+
 function vSale() {
-  const d = draft || (draft = { pid: S.products[0]?.id || '__newp', qty: 1, total: '', type: 'pickup' });
+  const d = draft || (draft = { lines: [{ pid: S.products[0]?.id || '__newp', qty: 1, total: '', edited: false }], type: 'pickup' });
   const st = S.settings;
   return `<div class="card">
   ${custBlock(d)}
-  <label>Producto</label><select id="sp" onchange="onProd()">${S.products.map(p => `<option value="${p.id}" ${p.id === d.pid ? 'selected' : ''}>${esc(p.name)} (${p.stock} ${esc(plU(unitName(p), p.stock))})</option>`).join('')}<option value="__newp" ${d.pid === '__newp' ? 'selected' : ''}>＋ Producto nuevo…</option></select>
-  <div id="npf" ${d.pid === '__newp' ? '' : 'hidden'}>
-   <input id="npn" placeholder="Nombre del producto (cualquiera)" value="${esc(d.np?.name)}" style="margin-top:8px" oninput="updateCalc()">
-   <input id="npu" list="ul" placeholder="Se vende por: unidad, caja, kg…" value="${esc(d.np?.unit)}" style="margin-top:8px" oninput="updateCalc()"><datalist id="ul">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
-   <div class="row" style="margin-top:8px"><input id="npq" inputmode="decimal" placeholder="Cantidad comprada" value="${esc(d.np?.qty)}" oninput="updateCalc()"><input id="npt" inputmode="decimal" placeholder="Total pagado $" value="${esc(d.np?.total)}" oninput="updateCalc()"></div>
-   <div class="hint">Se guarda en tu catálogo y registra la compra. El costo por unidad se calcula solo.</div></div>
-  <div class="row"><div><label>Cantidad</label><input id="sq" inputmode="decimal" value="${d.qty}" oninput="updateCalc()"></div>
-  <div><label>Precio total de venta</label><input id="st" inputmode="decimal" value="${d.total}" placeholder="0.00" oninput="totEdit()"></div></div>
-  <div class="hint" id="sh"></div>
+  <datalist id="ul">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
+  ${d.lines.map((l, i) => lineHtml(l, i, d.lines.length)).join('')}
+  <button class="btn alt" data-act="addline" data-nt>＋ ${L('Agregar otro producto', 'Add another product')}</button>
+  <div class="hint" id="otot" data-nt></div>
   <div class="seg"><button class="${d.type === 'pickup' ? 'on' : ''}" data-act="stype" data-t="pickup">Pickup</button><button class="${d.type === 'delivery' ? 'on' : ''}" data-act="stype" data-t="delivery">Delivery</button></div>
   <div id="dv" ${d.type === 'delivery' ? '' : 'hidden'}>
     <label>Nombre del cliente</label><input id="dc" value="${esc(d.customer)}">
@@ -2240,27 +2262,34 @@ function vSale() {
 function readDraft() {
   const g = id => $('#' + id)?.value ?? '';
   const type = draft.type;
-  Object.assign(draft, { pid: g('sp'), qty: num(g('sq')), total: g('st'), other: g('so'), fund: g('sf') });
+  Object.assign(draft, { other: g('so'), fund: g('sf') });
+  draft.lines = draft.lines.map((l, i) => { if (!$('#sp' + i)) return l; const o = { ...l, pid: g('sp' + i), qty: num(g('sq' + i)), total: g('st' + i) }; if ($('#npn' + i)) o.np = { name: g('npn' + i), unit: g('npu' + i), qty: g('npq' + i), total: g('npt' + i), price: '' }; return o; });
   if (type === 'delivery') Object.assign(draft, { customer: g('dc'), address: g('da'), nav: g('dn'), tin: g('dti'), tout: g('dtr'), gas: g('dg'), driver: g('dd'), notes: g('di'), km: g('dkm'), when: g('dwh'), origin: g('dor') });
-  if ($('#npn')) draft.np = { name: g('npn'), unit: g('npu'), qty: g('npq'), total: g('npt'), price: '' };
   crmRead(draft);
   return draft;
 }
-window.onProd = () => { draft.totEdited = false; if ($('#npf')) $('#npf').hidden = $('#sp').value !== '__newp'; updateCalc(); };
+window.onProd = i => { readDraft(); draft.lines[i].edited = false; if ($('#npf' + i)) $('#npf' + i).hidden = $('#sp' + i).value !== '__newp'; updateCalc(); };
+window.lineTot = i => { readDraft(); draft.lines[i].edited = true; updateCalc(); };
 window.updateCalc = () => {
   if (!$('#calc')) return;
-  const d = readDraft(), p = getProd(d); if (!p) return;
-  if (!d.totEdited && d.qty > 0) { const sg = cSuggest(cCust(d.cid), p), unit = (sg && sg.v) || p.price; if (unit > 0 && $('#st') && document.activeElement !== $('#st')) { $('#st').value = String(r2(unit * d.qty)); d.total = $('#st').value; } }
-  crmInfo(d, p);
+  const d = readDraft(), st = S.settings, del = d.type === 'delivery', rows = d.lines.map(l => ({ l, p: getProd(l) }));
+  if (rows.some(x => !x.p)) return;
+  rows.forEach(({ l, p }, i) => {
+    const el = $('#st' + i);
+    if (!l.edited && l.qty > 0) { const sg = cSuggest(cCust(d.cid), p), unit = (sg && sg.v) || p.price; if (unit > 0 && el && document.activeElement !== el) { el.value = String(r2(unit * l.qty)); l.total = el.value; } }
+    const h = $('#sh' + i); if (h) { const res = l.pid === '__newp' ? 0 : reservedQty(p.id);
+      h.textContent = l.pid === '__newp' ? `Costo ${money(p.unitCost)}/${unitName(p)} (calculado de tu compra)` : `Costo ${money(p.unitCost)}/${unitName(p)} · precio habitual ${money(p.price)} · stock ${p.stock} ${plU(unitName(p), p.stock)}` + (res ? ` · reservado en órdenes: ${res}` : '') + (l.qty > r2(p.stock - res) ? ' ⚠ cantidad mayor a lo disponible' : ''); }
+  });
+  crmInfo({ ...d, qty: rows[0].l.qty, total: rows[0].l.total }, rows[0].p);
   applyDriverSuggest(d);
-  const qty = d.qty, total = num(d.total), st = S.settings, del = d.type === 'delivery';
-  $('#sh').textContent = d.pid === '__newp' ? `Costo ${money(p.unitCost)}/${unitName(p)} (calculado de tu compra)` : `Costo ${money(p.unitCost)}/${unitName(p)} · precio habitual ${money(p.price)} · stock ${p.stock} ${plU(unitName(p), p.stock)}` + (reservedQty(p.id) ? ` · reservado en órdenes: ${reservedQty(p.id)}` : '') + (qty > r2(p.stock - reservedQty(p.id)) ? ' ⚠ cantidad mayor a lo disponible' : '');
+  const total = r2(rows.reduce((t, x) => t + num(x.l.total), 0)), cogsT = r2(rows.reduce((t, x) => t + x.p.unitCost * x.l.qty, 0));
+  if ($('#otot')) $('#otot').innerHTML = rows.length > 1 ? `${L('Total de la orden', 'Order total')}: <b>${money(total)}</b> · ${rows.length} ${L('productos', 'products')}` : '';
   const o = { gas: del ? num(d.gas) : 0, driver: del ? num(d.driver) : 0, other: num(d.other), fund: num(d.fund) };
-  const c = calc(p.unitCost, qty, total, o);
+  const c = calc(cogsT, 1, total, o);
   const cost = c.cogs + c.gas + c.driver + c.other + c.fund;
   const pMin = r2(c.cogs + c.gas + c.driver + c.other + c.fund), pGreen = priceFor(cost, st.greenMin);
-  const dPick = calc(p.unitCost, qty, total, { gas: 0, driver: 0, other: num(d.other), fund: num(st.fundPickup) });
-  const dDel = calc(p.unitCost, qty, total, { gas: num(d.gas ?? st.gas), driver: num(d.driver ?? st.driverPay), other: num(d.other), fund: num(st.fundDelivery) });
+  const dPick = calc(cogsT, 1, total, { gas: 0, driver: 0, other: num(d.other), fund: num(st.fundPickup) });
+  const dDel = calc(cogsT, 1, total, { gas: num(d.gas ?? st.gas), driver: num(d.driver ?? st.driverPay), other: num(d.other), fund: num(st.fundDelivery) });
   const delCost = r2(dDel.gas + dDel.driver);
   const pGreenDel = priceFor(dDel.cogs + dDel.gas + dDel.driver + dDel.other + dDel.fund, st.greenMin);
   const pGreenPick = priceFor(dPick.cogs + dPick.other + dPick.fund, st.greenMin);
@@ -2291,28 +2320,38 @@ window.updateCalc = () => {
 window.tgCalc = () => { $('#tgo').textContent = money(r2((window._tgBase || 0) + num($('#tg').value))); };
 
 function saleSave(send, doneNow) {
-  const d = readDraft(), total = num(d.total), del = d.type === 'delivery';
-  let p = getProd(d);
-  if (!p) return toast('Elige un producto');
-  if (d.pid === '__newp') { const np = d.np || {}; if (!(np.name || '').trim()) return toast('Falta el nombre del producto'); if (!(num(np.qty) > 0) || !(num(np.total) >= 0)) return toast('Indica cantidad comprada y total pagado'); }
-  if (!(d.qty > 0)) return toast('Cantidad inválida');
-  if (!(total > 0)) return toast('Introduce el precio de venta');
-  const avail = r2(p.stock - reservedQty(p.id) + (d.editId ? (S.sales.find(x => x.id === d.editId)?.qty || 0) : 0));
-  if (d.qty > avail && d.pid !== '__newp' && !confirm(`Disponible: ${avail} (stock ${p.stock}, ya reservado en otras órdenes ${reservedQty(p.id)}). ¿Guardar de todos modos?`)) return;
+  const d = readDraft(), del = d.type === 'delivery', ls = d.lines;
+  for (let i = 0; i < ls.length; i++) {
+    const l = ls[i], tag = ls.length > 1 ? ` (${L('producto', 'product')} ${i + 1})` : '';
+    if (!getProd(l)) return toast(L('Elige un producto', 'Pick a product') + tag);
+    if (l.pid === '__newp') { const np = l.np || {}; if (!(np.name || '').trim()) return toast(L('Falta el nombre del producto', 'Product name missing') + tag); if (!(num(np.qty) > 0) || !(num(np.total) >= 0)) return toast(L('Indica cantidad comprada y total pagado', 'Enter quantity bought and total paid') + tag); }
+    if (!(l.qty > 0)) return toast(L('Cantidad inválida', 'Invalid quantity') + tag);
+    if (!(num(l.total) > 0)) return toast(L('Introduce el precio de venta', 'Enter the sale price') + tag);
+  }
+  const old = d.editId ? S.sales.find(x => x.id === d.editId) : null, need = {};
+  ls.forEach(l => { if (l.pid !== '__newp') need[l.pid] = r2((need[l.pid] || 0) + l.qty); });
+  const short = Object.entries(need).map(([pid, q]) => { const p = prod(pid); const own = old && old.status === 'pending' ? itemsOf(old).filter(i => i.pid === pid).reduce((t, i) => t + i.qty, 0) : 0; const avail = r2(p.stock - reservedQty(pid) + own); return q > avail ? `${p.name}: ${L('disponible', 'available')} ${avail}` : ''; }).filter(Boolean);
+  if (short.length && !confirm(L(`Stock insuficiente (ya descontadas las órdenes pendientes):\n${short.join('\n')}\n\n¿Guardar de todos modos?`, `Not enough stock (pending orders already counted):\n${short.join('\n')}\n\nSave anyway?`))) return;
   const cid = crmResolveCustomer(d); if (cid === false) return;
-  if (d.pid === '__newp') { const np = d.np, q = num(np.qty), t = num(np.total);
-    p = { id: uid(), name: np.name.trim(), supplier: '', unit: (np.unit || '').trim() || 'unidad', price: r2(total / d.qty), tiers: {}, notes: '', qtyBought: q, totalCost: t, unitCost: t / q, stock: q };
-    S.products.push(p); S.purchases.push({ id: uid(), date: new Date().toISOString(), pid: p.id, name: p.name, qty: q, total: t }); }
+  const items = ls.map(l => {
+    let p;
+    if (l.pid === '__newp') { const np = l.np, q = num(np.qty), t = num(np.total);
+      p = { id: uid(), name: np.name.trim(), supplier: '', unit: (np.unit || '').trim() || 'unidad', price: r2(num(l.total) / l.qty), tiers: {}, notes: '', qtyBought: q, totalCost: t, unitCost: t / q, stock: q };
+      S.products.push(p); S.purchases.push({ id: uid(), date: new Date().toISOString(), pid: p.id, name: p.name, qty: q, total: t });
+    } else p = prod(l.pid);
+    return { pid: p.id, name: p.name, qty: l.qty, unitCost: p.unitCost, rev: r2(num(l.total)), cogs: r2(p.unitCost * l.qty) };
+  });
+  const rev = r2(items.reduce((t, i) => t + i.rev, 0)), cogs = r2(items.reduce((t, i) => t + i.cogs, 0));
   const o = { gas: del ? num(d.gas) : 0, driver: del ? num(d.driver) : 0, other: num(d.other), fund: num(d.fund) };
-  const c = calc(p.unitCost, d.qty, total, o);
-  const s = { id: uid(), date: new Date().toISOString(), cid, pid: p.id, name: p.name, qty: d.qty, unitCost: p.unitCost, type: d.type, ...c,
+  const c = calc(cogs, 1, rev, o);
+  const s = { id: uid(), date: new Date().toISOString(), cid, items, pid: items[0].pid, name: items.length > 1 ? items.map(i => i.name).join(' + ') : items[0].name, qty: items.length > 1 ? r2(items.reduce((t, i) => t + i.qty, 0)) : items[0].qty, unitCost: items[0].unitCost, type: d.type, ...c,
     customer: del ? d.customer : '', address: del ? d.address : '', nav: del ? d.nav : '', tin: del ? num(d.tin) : 0, tout: del ? num(d.tout) : 0, notes: del ? d.notes : '',
     km: del ? num(d.km) : 0, origin: del ? (d.origin || '').trim() : '', when: del && d.when ? new Date(d.when).toISOString() : '', done: false, driverSug: del && driverSuggest(d) ? driverSuggest(d).pay : null };
   s.status = 'pending'; s.created = s.date; s.zone = (cCust(cid)?.zone) || detectZone(s.address) || '';
-  if (d.editId) { const old = S.sales.find(x => x.id === d.editId); if (old && old.status === 'pending') S.sales = S.sales.filter(x => x.id !== d.editId); }
+  if (old && old.status === 'pending') S.sales = S.sales.filter(x => x.id !== d.editId);
   S.sales.push(s); crmAfterSale(s, d);
   if (doneNow) completeOrder(s.id, true);
-  save(); draft = null; toast(doneNow ? 'Orden hecha ✓' : 'Orden guardada'); if (s.when) checkReminders();
+  save(); draft = null; toast(doneNow ? L('Orden hecha ✓', 'Order done ✓') : L('Orden guardada', 'Order saved')); if (s.when) checkReminders();
   if (del || !doneNow) go('history', { kind: 'sale', id: s.id, title: doneNow ? 'Venta' : 'Orden' }); else go('home');
 }
 
@@ -2332,7 +2371,7 @@ function deliveryMsg(s) {
   return tr([`📦 *NUEVA ENTREGA*`, `👤 Cliente: ${s.customer || '—'}`, cu && cu.phone ? `📞 Teléfono: ${cu.phone}` : '', s.when ? `🕒 Hora de entrega: ${whenTxt(s.when)}` : '',
     s.origin ? `📍 Salida: ${s.origin}` : '', `📍 Dirección: ${s.address || '—'}`, `🗺 Google Maps: ${navLink(s) || '—'}`,
     s.km > 0 ? `📏 Distancia: ${s.km} km (ida) · ${r2(s.km * 2)} km ida y vuelta` : '',
-    `🛒 Productos: ${s.name} × ${s.qty}`, s.notes ? `📝 Instrucciones: ${s.notes}` : '', (s.tin || s.tout) ? `⏱ Tiempo estimado: ida ${s.tin || 0} min${s.tout ? ' · regreso ' + s.tout + ' min' : ''}${eta ? ' (total ' + eta + ' min)' : ''}` : '',
+    itemsOf(s).length > 1 ? `🛒 Productos:\n${itemsOf(s).map(i => '• ' + itemTxt(i)).join('\n')}` : `🛒 Productos: ${itemTxt(itemsOf(s)[0])}`, s.notes ? `📝 Instrucciones: ${s.notes}` : '', (s.tin || s.tout) ? `⏱ Tiempo estimado: ida ${s.tin || 0} min${s.tout ? ' · regreso ' + s.tout + ' min' : ''}${eta ? ' (total ' + eta + ' min)' : ''}` : '',
     `💵 Tu pago: ${money(s.driver)}`].filter(Boolean).join('\n'));
 }
 function waNumber(v) { let d = String(v || '').replace(/\D/g, ''); if (d.length === 10) d = '1' + d; return d.length >= 11 ? d : ''; }
@@ -2382,15 +2421,15 @@ function vHistory() {
   const f = `<div class="card"><div class="seg" style="flex-wrap:wrap">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="htab" data-t="${k}">${l}</button>`).join('')}</div>
   <div class="row"><div><label>Desde</label><input type="date" id="hf" value="${hist.from}" onchange="hfil()"></div><div><label>Hasta</label><input type="date" id="ht" value="${hist.to}" onchange="hfil()"></div></div>
   <label>Producto</label><select id="hp" onchange="hfil()"><option value="">Todos</option>${S.products.map(p => `<option value="${p.id}" ${hist.pid === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
-  const ok = x => inRange(x.date) && (!hist.pid || x.pid === hist.pid);
+  const ok = x => inRange(x.date) && (!hist.pid || hasProd(x, hist.pid));
   let list = '', sumTxt = '';
   if (t === 'pending') {
     const a = pendingSales().sort((x, y) => (x.when || '9').localeCompare(y.when || '9')); sumTxt = `${a.length} ${a.length === 1 ? 'orden pendiente' : 'órdenes pendientes'}`;
-    list = a.map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.when && Date.parse(s.when) < Date.now() ? 'red' : 'green'}"></span><div class="t"><b>${esc(s.customer || s.name)} · ${esc(s.name)} × ${s.qty}</b><small>${s.when ? whenTxt(s.when) + ' · ' : ''}${esc(s.address || (s.type === 'delivery' ? 'Sin dirección' : 'Pickup'))}</small></div><div class="v">${money(s.rev)}</div></div>`).join('');
+    list = a.map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.when && Date.parse(s.when) < Date.now() ? 'red' : 'green'}"></span><div class="t"><b>${esc(s.customer || itemsTxt(s))} · ${esc(itemsTxt(s))}</b><small>${s.when ? whenTxt(s.when) + ' · ' : ''}${esc(s.address || (s.type === 'delivery' ? 'Sin dirección' : 'Pickup'))}</small></div><div class="v">${money(s.rev)}</div></div>`).join('');
   } else if (t === 'sales' || t === 'exp') {
     let a = doneSales().filter(ok); if (t === 'exp') a = a.filter(s => s.type === 'delivery');
     sumTxt = t === 'sales' ? `${a.length} ventas · ingreso ${money(r2(a.reduce((x, s) => x + s.rev, 0)))} · neta ${money(r2(a.reduce((x, s) => x + s.net, 0)))}` : `${a.length} entregas · gasolina ${money(r2(a.reduce((x, s) => x + s.gas, 0)))} · conductora ${money(r2(a.reduce((x, s) => x + s.driver, 0)))}`;
-    list = [...a].reverse().map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.st}"></span><div class="t"><b>${esc(s.name)} × ${s.qty}</b><small>${fdate(s.date)} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}${s.customer ? ' · ' + esc(s.customer) : ''}${s.when ? ' · ' + whenTxt(s.when) : ''}</small></div><div class="v">${t === 'sales' ? money(s.net) : money(s.gas + s.driver)}<br><small class="mu">${t === 'sales' ? pct(s.margin) : ''}</small></div></div>`).join('');
+    list = [...a].reverse().map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.st}"></span><div class="t"><b>${esc(itemsTxt(s))}</b><small>${fdate(s.date)} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}${s.customer ? ' · ' + esc(s.customer) : ''}${s.when ? ' · ' + whenTxt(s.when) : ''}</small></div><div class="v">${t === 'sales' ? money(s.net) : money(s.gas + s.driver)}<br><small class="mu">${t === 'sales' ? pct(s.margin) : ''}</small></div></div>`).join('');
   } else if (t === 'purchases') {
     const a = S.purchases.filter(ok); sumTxt = `${a.length} compras · invertido ${money(r2(a.reduce((x, s) => x + s.total, 0)))}`;
     list = [...a].reverse().map(s => `<div class="item"><div class="t"><b>${esc(s.name)} × ${s.qty}</b><small>${fdate(s.date)} · ${money(s.total / s.qty)}/${esc(unitName(prod(s.pid)))}</small></div><div class="v">${money(s.total)}</div></div>`).join('');
@@ -2407,7 +2446,7 @@ function saleDetail(id) {
   const pend = s.status === 'pending';
   return `${pend ? `<div class="card" data-nt style="border:2px solid var(--gold)"><h3>⏳ ${L('Orden pendiente', 'Pending order')} ${orderNo(s)}</h3><div class="hint">${L('Todavía no cuenta como ganancia ni baja el stock. Cuando la entregues, tócala.', 'It does not count as profit or reduce stock yet. Tap it when it is delivered.')}</div><button class="btn gold" data-act="odone" data-id="${s.id}">✅ ${L('ORDEN HECHA', 'ORDER DONE')}</button><button class="btn alt sm" style="width:100%;margin:8px 0 0" data-act="oedit" data-id="${s.id}">✏️ ${L('Editar orden', 'Edit order')}</button></div>` : ''}
   <div class="badge ${s.st} mb"><span class="dot ${s.st}"></span><span>${pend ? L('Estimada · ', 'Estimated · ') : ''}${SL[s.st]} · ${money(s.net)} · ${pct(s.margin)}</span></div>
-  <div class="card"><b>${esc(s.name)} × ${s.qty}</b><div class="hint">${new Date(s.date).toLocaleString(LOC())} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}</div>
+  <div class="card">${itemsOf(s).map(i => `<div class="line"><span><b>${esc(i.name)} × ${i.qty}</b></span><span>${money(i.rev)}</span></div>`).join('')}<div class="hint">${new Date(s.date).toLocaleString(LOC())} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}</div>
   ${[['Ingreso', s.rev], ['Costo de mercancía', -s.cogs], ['Ganancia bruta', s.gross], ['Gasolina', -s.gas], ['Conductora', -s.driver], ['Otros gastos', -s.other], ['Aporte al fondo', -s.fund], ['Ganancia neta', s.net]].map(([l, v], i, a) => `<div class="line ${i === 2 || i === 7 ? 'tot' : ''}"><span>${l}</span><span>${money(v)}</span></div>`).join('')}</div>
   ${crmSaleLink(s)}
   ${s.type === 'delivery' ? `<div class="card"><div>${esc(s.customer)}<br><span class="mu">${esc(s.address)}</span></div></div>${tripBlock(s)}${reminderBlock(s)}${receiptBlock(s)}${sendBlock(s)}` : ''}
@@ -2448,7 +2487,7 @@ function download(name, text, mime) {
 const csvCell = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 const toCSV = (head, rows) => '﻿' + [head.map(h => typeof tr === 'function' ? tr(h) : h), ...rows].map(r => r.map(csvCell).join(',')).join('\n');
 function csvSales(a) { return toCSV(['Fecha', 'Producto', 'Cantidad', 'Tipo', 'Cliente', 'Ingreso', 'Costo mercancía', 'Ganancia bruta', 'Gasolina', 'Conductora', 'Otros', 'Fondo vehículo', 'Ganancia neta', 'Margen %', 'Km'],
-  a.map(s => [dkey(s.date), s.name, s.qty, s.type, s.customer, s.rev, s.cogs, s.gross, s.gas, s.driver, s.other, s.fund, s.net, r2(s.margin), s.km || ''])); }
+  a.map(s => [dkey(s.date), itemsTxt(s, ' + '), r2(itemsOf(s).reduce((t, i) => t + i.qty, 0)), s.type, s.customer, s.rev, s.cogs, s.gross, s.gas, s.driver, s.other, s.fund, s.net, r2(s.margin), s.km || ''])); }
 const csvPurch = a => toCSV(['Fecha', 'Producto', 'Cantidad', 'Total', 'Costo unitario'], a.map(s => [dkey(s.date), s.name, s.qty, s.total, r2(s.total / s.qty)]));
 const csvFund = a => toCSV(['Fecha', 'Monto', 'Nota', 'Origen'], a.map(f => [dkey(f.date), f.amount, f.note, f.saleId ? 'venta' : 'manual']));
 
@@ -2511,7 +2550,9 @@ document.addEventListener('click', async e => {
   if (a === 'sopen') return go('history', { kind: 'sale', id, title: 'Venta' });
   if (a === 'sendwa') return sendWA(S.sales.find(s => s.id === id));
   if (a === 'send') return shareMsg(S.sales.find(s => s.id === id));
-  if (a === 'sdel') { if (!confirm('¿Eliminar esta venta?')) return; const s = S.sales.find(x => x.id === id), p = prod(s.pid); if (p && isDone(s)) p.stock = r2(p.stock + s.qty);
+  if (a === 'addline') { readDraft(); const u = new Set(draft.lines.map(l => l.pid)), nx = S.products.find(p => !u.has(p.id)); draft.lines.push({ pid: nx ? nx.id : (S.products[0]?.id || '__newp'), qty: 1, total: '', edited: false }); const keep = draft; render(); draft = keep; updateCalc(); const e = $('#sq' + (draft.lines.length - 1)); if (e) { e.scrollIntoView({ block: 'center' }); } return; }
+  if (a === 'rmline') { readDraft(); draft.lines.splice(+el.dataset.i, 1); const keep = draft; render(); draft = keep; updateCalc(); return; }
+  if (a === 'sdel') { if (!confirm('¿Eliminar esta venta?')) return; const s = S.sales.find(x => x.id === id); if (isDone(s)) itemsOf(s).forEach(i => { const p = prod(i.pid); if (p) p.stock = r2(p.stock + i.qty); });
     S.sales = S.sales.filter(x => x.id !== id); S.fund = S.fund.filter(f => f.saleId !== id); save(); return go('history'); }
   if (a === 'htab') { hist.tab = el.dataset.t; return render(); }
   if (a === 'fadd' || a === 'fpay') { const v = num($('#fa').value); if (!(v > 0)) return toast('Monto inválido');
@@ -2521,7 +2562,7 @@ document.addEventListener('click', async e => {
     Object.assign(st, { greenMin: g('g1'), redBelow: g('g2'), vehicleWeekly: g('g3'), gas: g('g4'), driverPay: g('g5'), other: g('g6'), fundPickup: g('g7'), fundDelivery: g('g8'), reinvestPct: g('g9'), initialCash: g('g10'), driverPhone: $('#g11').value.trim(), geoKey: ($('#g12')||{value:st.geoKey||''}).value.trim() }); save(); return toast('Ajustes guardados'); }
   if (a === 'backup') { S.settings.lastBackup = new Date().toISOString(); save(); } if (a === 'backup') return download('dropbook-' + dkey(new Date()) + '.json', JSON.stringify(S, null, 1), 'application/json');
   if (a === 'restore') return $('#rf').click();
-  if (a === 'csv') { const t = hist.tab, ok = x => inRange(x.date) && (!hist.pid || x.pid === hist.pid);
+  if (a === 'csv') { const t = hist.tab, ok = x => inRange(x.date) && (!hist.pid || hasProd(x, hist.pid));
     if (t === 'purchases') return download('compras.csv', csvPurch(S.purchases.filter(ok)), 'text/csv');
     if (t === 'fund') return download('fondo.csv', csvFund(S.fund.filter(x => inRange(x.date))), 'text/csv');
     return download('ventas.csv', csvSales(doneSales().filter(ok).filter(s => t !== 'exp' || s.type === 'delivery')), 'text/csv'); }
