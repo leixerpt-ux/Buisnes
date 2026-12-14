@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Business Control">
+<meta name="apple-mobile-web-app-title" content="DropBook">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -159,16 +159,25 @@ svg text.sp-bc{font-size:34px;font-weight:900;fill:#f0cf7a;letter-spacing:2px;op
 .hero .btn.sm{margin:0;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);box-shadow:none}
 .hero.pro small{color:#bfe3d0}.hero.pro .btn.sm{min-width:40px}
 .line>span[style*="flex:1"]{min-width:0}.line b{white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips .btn.sm{margin:0;width:auto;flex:none}
+.btn.wa{background:linear-gradient(135deg,#25d366,#1ebe57);color:#fff}
+
+.asg{display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:14px;background:var(--card);margin-top:6px;overflow:hidden;box-shadow:var(--sh)}
+.asg[hidden]{display:none}
+.as{display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid var(--bd);background:none;padding:11px 12px;font:inherit;color:var(--tx)}
+.as:last-child{border:0}.as:active{background:var(--g3)}.as .at{display:flex;flex-direction:column;min-width:0}.as small{color:var(--mu)}
+.zchip{margin:6px 2px 0;font-size:13px;color:var(--g2);min-height:0}
+.chip{display:inline-block;padding:4px 10px;border-radius:14px;background:var(--g3);color:var(--g2);font-size:12.5px;font-weight:700;margin:0 6px 6px 0}
 
 </style>
-<title>BUSINESS CONTROL</title>
+<title>DropBook</title>
 </head>
 <body>
-<header id="top"><span class="logo">BUSINESS CONTROL <i class="pro">PRO</i></span><span id="title"></span><button id="help" data-act="helpbtn" aria-label="Ayuda / Help">?</button><button id="lang" aria-label="Idioma / Language"></button></header>
+<header id="top"><span class="logo">DropBook <i class="pro">PRO</i></span><span id="title"></span><button id="help" data-act="helpbtn" aria-label="Ayuda / Help">?</button><button id="lang" aria-label="Idioma / Language"></button></header>
 <main id="view"></main>
 <nav id="nav">
   <button data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
-  <button data-v="sale"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Venta</button>
+  <button data-v="sale"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Orden</button>
   <button data-v="products"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Productos</button>
   <button data-v="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.5 2.6 3.5 5.5"/></svg>Clientes</button>
   <button data-v="money"><svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5C15.5 6.3 14 5.7 12 5.7c-2.5 0-4 1.2-4 2.9 0 4 8.5 2 8.5 6.200 0 1.800-1.700 3.200-4.500 3.200-2 0-3.600-.7-4.600-2"/></svg>Mi dinero</button>
@@ -181,7 +190,7 @@ svg text.sp-bc{font-size:34px;font-weight:900;fill:#f0cf7a;letter-spacing:2px;op
 <div id="sheet" class="sheet" hidden></div>
 <div id="banner" class="banner" hidden></div>
 <script>
-/* BUSINESS CONTROL — traducción español → inglés. La app está escrita en español; en modo inglés cada texto
+/* DropBook — traducción español → inglés. La app está escrita en español; en modo inglés cada texto
    visible se traduce con este diccionario (frases largas primero, palabras completas). Los datos del usuario no se tocan. */
 'use strict';
 const EN_RAW = `
@@ -615,6 +624,18 @@ ida y vuelta => round trip
 Guía => Guide
 Mi dinero => My money
 Ruta del día => Day route
+Pendientes => Pending
+orden pendiente => pending order
+órdenes pendientes => pending orders
+Eliminar orden => Delete order
+Nueva orden => New order
+Orden guardada => Order saved
+Orden => Order
+Guardar orden => Save order
+Nombre o teléfono => Name or phone
+Zona o ciudad (se detecta sola) => Area or city (detected automatically)
+Teléfono (opcional) => Phone (optional)
+Escribe el nombre del cliente (o déjalo vacío si es anónimo) => Enter the customer name (or leave it empty for an anonymous sale)
 RUTA DEL DÍA => DAY ROUTE
 💵 Pago: => 💵 Pay:
 en total => in total
@@ -671,7 +692,259 @@ const _confirm = window.confirm.bind(window);
 window.confirm = m => _confirm(tr(m));
 window.trAll = () => trTree(document.body);
 
-/* BUSINESS CONTROL — módulo CRM (clientes). Se carga ANTES de app.js; solo usa sus globales al ejecutarse. */
+/* =====================  AUTOMATIZACIÓN: zonas del GTA, orden en un paso  ===================== */
+const GTA_ZONES = [
+  // Toronto
+  'Downtown Toronto', 'Yorkville', 'Liberty Village', 'Entertainment District', 'Financial District', 'Kensington / Chinatown', 'Cabbagetown', 'Regent Park', 'The Annex', 'Leslieville', 'The Beaches', 'Danforth / Greektown', 'East York', 'Leaside', 'Don Mills', 'Thorncliffe Park', 'Flemingdon Park', 'Midtown / Yonge-Eglinton', 'Forest Hill', 'Rosedale', 'Davisville', 'Lawrence Park', 'The Junction', 'High Park', 'Roncesvalles', 'Parkdale', 'Bloor West Village', 'Little Italy', 'Toronto',
+  // North York
+  'North York', 'Willowdale', 'Bayview Village', 'York Mills', 'Downsview', 'Jane and Finch', 'Bathurst Manor', 'Don Valley Village',
+  // Scarborough
+  'Scarborough', 'Scarborough Town Centre', 'Agincourt', 'Malvern', 'Rouge', 'West Hill', 'Guildwood', 'Birch Cliff', 'Cliffside', 'Kennedy Park', 'Woburn',
+  // Etobicoke / York
+  'Etobicoke', 'Mimico', 'Long Branch', 'New Toronto', 'Islington', 'Rexdale', 'Humber Bay', 'Weston', 'Mount Dennis', 'York',
+  // Peel
+  'Mississauga', 'Port Credit', 'Streetsville', 'Meadowvale', 'Erin Mills', 'Square One / City Centre', 'Cooksville', 'Clarkson', 'Lorne Park', 'Malton', 'Brampton', 'Bramalea', 'Springdale', 'Heart Lake', 'Caledon',
+  // York Region
+  'Vaughan', 'Woodbridge', 'Maple', 'Concord', 'Thornhill', 'Kleinburg', 'Markham', 'Unionville', 'Milliken', 'Cornell', 'Richmond Hill', 'Aurora', 'Newmarket', 'King City', 'Stouffville', 'East Gwillimbury', 'Georgina',
+  // Durham
+  'Pickering', 'Ajax', 'Whitby', 'Oshawa', 'Bowmanville / Clarington', 'Uxbridge', 'Brock', 'Scugog',
+  // Halton
+  'Oakville', 'Burlington', 'Milton', 'Georgetown / Halton Hills', 'Acton',
+  'Otras zonas'];
+const ZONE_ALIAS = { 'downtown': 'Downtown Toronto', 'old toronto': 'Downtown Toronto', 'queen st': 'Downtown Toronto', 'king st w': 'Downtown Toronto', 'bay st': 'Downtown Toronto', 'kensington': 'Kensington / Chinatown', 'chinatown': 'Kensington / Chinatown', 'danforth': 'Danforth / Greektown', 'greektown': 'Danforth / Greektown', 'yonge and eglinton': 'Midtown / Yonge-Eglinton', 'eglinton': 'Midtown / Yonge-Eglinton', 'square one': 'Square One / City Centre', 'city centre': 'Square One / City Centre', 'bowmanville': 'Bowmanville / Clarington', 'clarington': 'Bowmanville / Clarington', 'georgetown': 'Georgetown / Halton Hills', 'halton hills': 'Georgetown / Halton Hills', 'whitchurch': 'Stouffville', 'stouffville': 'Stouffville', 'scarboro': 'Scarborough', 'malaga': 'Mississauga', 'sheppard': 'North York', 'finch': 'North York', 'steeles': 'North York', 'kennedy': 'Scarborough', 'mccowan': 'Scarborough', 'markham rd': 'Scarborough', 'lawrence ave e': 'Scarborough', 'kingston rd': 'Scarborough', 'dundas st w': 'Toronto', 'hurontario': 'Mississauga', 'dundas st e': 'Mississauga', 'hwy 7': 'Vaughan' };
+function zNorm(t) { return ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 /&-]+/g, ' ').replace(/\s+/g, ' ') + ' '; }
+const ZKEYS = [...GTA_ZONES.filter(z => z !== 'Otras zonas').flatMap(z => z.includes(' / ') ? [[z, z], ...z.split(' / ').map(x => [x, z])] : [[z, z]]), ...Object.entries(ZONE_ALIAS).map(([k, z]) => [k, z])]
+  .map(([k, z]) => [zNorm(k), z]).sort((a, b) => b[0].length - a[0].length);
+/* devuelve la zona más específica que aparece en el texto (dirección) o '' */
+function detectZone(text) {
+  const t = zNorm(text); if (t.trim().length < 3) return '';
+  let best = null;   // gana la coincidencia que termina más a la derecha (la ciudad va al final), y a igualdad la más larga
+  for (const [k, z] of ZKEYS) { const i = t.lastIndexOf(k); if (i < 0) continue; const end = i + k.length; if (!best || end > best.end || (end === best.end && k.length > best.len)) best = { z, end, len: k.length }; }
+  return best ? best.z : '';
+}
+function autoMigrate() {
+  S.settings = S.settings || {};
+  if ((S.settings.zonesV || 0) < 2) { S.settings.zones = [...new Set([...GTA_ZONES, ...(S.settings.zones || [])])]; S.settings.zonesV = 2; }
+  let ch = 0;
+  (S.customers || []).forEach(c => { if (!c.zone && c.address) { const z = detectZone(c.address); if (z) { c.zone = z; ch++; } } });
+  if (ch || true) save();
+}
+/* ---------- recordatorio de copia de seguridad ---------- */
+function checkBackup() {
+  if (!S.sales.length) return;
+  const last = S.settings.lastBackup ? Date.parse(S.settings.lastBackup) : 0, today = new Date().toDateString();
+  if (Date.now() - last < 7 * 86400000 || S.settings.backupNag === today) return;
+  S.settings.backupNag = today; save();
+  banner(`<span>💾</span><div><b>${L('Haz tu copia de seguridad', 'Back up your data')}</b><br>${L('Hace más de una semana que no guardas una. Tus datos viven solo en este teléfono.', 'It has been over a week since your last backup. Your data lives only on this phone.')}</div><a data-act="go" data-v="settings">${L('Ir', 'Go')}</a>`);
+}
+setTimeout(() => { try { checkBackup(); } catch (e) {} }, 2500);
+/* ---------- orden: acciones nuevas ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+const dtLocal = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+window.totEdit = () => { draft.totEdited = true; updateCalc(); };
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
+  if (a === 'wchip') {
+    const n = new Date(), k = el.dataset.k; let d;
+    if (k === 'h1') d = new Date(n.getTime() + 3600000); else { d = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, +el.dataset.h, 0); }
+    d.setMinutes(k === 'h1' ? Math.ceil(d.getMinutes() / 15) * 15 % 60 : 0); if (k === 'h1' && d.getMinutes() === 0 && n.getMinutes() > 45) d.setHours(d.getHours() + 1);
+    $('#dwh').value = dtLocal(d); readDraft();
+  } else if (a === 'repeat') {
+    const c = cCust(($('#sc') || {}).value); if (!c) return;
+    const last = doneSales().filter(s => s.cid === c.id).sort((x, y) => y.date.localeCompare(x.date))[0]; if (!last) return;
+    readDraft(); if (S.products.some(p => p.id === last.pid)) draft.pid = last.pid; draft.qty = last.qty; draft.total = String(last.rev); draft.totEdited = true; draft.type = last.type; if (last.type === 'delivery') { draft.address = last.address || draft.address; draft.nav = last.nav || draft.nav; draft.notes = last.notes || ''; draft.km = last.km || ''; }
+    const keep = draft; render(); draft = keep; toast(L('Última compra copiada. Ajusta lo que cambió.', 'Last purchase copied. Adjust what changed.'));
+  } else if (a === 'ssend') {
+    readDraft(); const raw = ($('#dwa')?.value || '').trim(); if (raw) { S.settings.driverPhone = raw; save(); }
+    saleSave(false);
+  } else if (a === 'sdonenow') { saleSave(false, true); }
+});
+/* al escribir la dirección: calcula ruta y costo sola, y detecta la zona */
+document.addEventListener('change', e => {
+  if (e.target.id !== 'da' || !draft) return;
+  const addr = e.target.value.trim(); if (!addr) return;
+  if ($('#nz') && !$('#nz').value) $('#nz').value = detectZone(addr);
+  if ((!$('#dkm')?.value || $('#dkm').dataset.auto === '1') && navigator.onLine !== false) estimateDistance();
+});
+
+/* =====================  ÓRDENES: pendiente → hecha, recibo en imagen, direcciones inteligentes  ===================== */
+const isDone = s => s.status !== 'pending';
+const doneSales = () => S.sales.filter(isDone);
+const pendingSales = () => S.sales.filter(s => s.status === 'pending');
+const isOpen = s => s.status === 'pending' || (s.status === undefined && !s.done);
+const reservedQty = pid => r2(pendingSales().filter(s => s.pid === pid).reduce((t, s) => t + s.qty, 0));
+const coordsOf = s => { const m = /(?:ll=|q=|destination=|query=)(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/.exec(s.nav || ''); if (m) return { lat: +m[1], lng: +m[2] }; const c = cCust(s.cid); return c && cHasGeo(c) ? { lat: c.lat, lng: c.lng } : null; };
+const orderZone = s => { const c = cCust(s.cid); return (c && c.zone) || detectZone(s.address) || ''; };
+const orderNo = s => '#' + String(s.id).slice(-4).toUpperCase();
+
+/* ---------- completar / deshacer ---------- */
+function completeOrder(id, silent) {
+  const s = S.sales.find(x => x.id === id); if (!s || s.status !== 'pending') return false;
+  const p = prod(s.pid);
+  if (p && s.qty > p.stock && !silent && !confirm(L(`Solo hay ${p.stock} en stock. ¿Marcar como hecha de todos modos?`, `Only ${p.stock} in stock. Mark as done anyway?`))) return false;
+  if (p) { p.stock = r2(p.stock - s.qty); s.unitCost = p.unitCost; }
+  Object.assign(s, calc(s.unitCost, s.qty, s.rev, { gas: s.gas || 0, driver: s.driver || 0, other: s.other || 0, fund: s.fund || 0 }));
+  s.created = s.created || s.date; s.doneAt = new Date().toISOString(); s.date = s.doneAt; s.status = 'done'; s.done = true;
+  if (s.fund > 0) S.fund.push({ id: uid(), date: s.date, amount: s.fund, saleId: s.id, note: 'Venta: ' + s.name });
+  save(); return true;
+}
+function undoOrder(id) {
+  const s = S.sales.find(x => x.id === id); if (!s || s.status !== 'done' || !s.doneAt) return false;
+  const p = prod(s.pid); if (p) p.stock = r2(p.stock + s.qty);
+  S.fund = S.fund.filter(f => f.saleId !== s.id);
+  s.status = 'pending'; s.done = false; s.date = s.created || s.date; delete s.doneAt; save(); return true;
+}
+function editOrder(id) {
+  const s = S.sales.find(x => x.id === id); if (!s) return;
+  draft = { pid: s.pid, qty: s.qty, total: String(s.rev), totEdited: true, type: s.type, cid: s.cid || '', cq: s.customer || '', customer: s.customer, address: s.address, nav: s.nav, tin: s.tin || '', tout: s.tout || '', gas: s.gas, driver: s.driver, notes: s.notes, km: s.km || '', origin: s.origin, other: s.other, fund: s.fund, when: s.when ? toLocalInput(s.when) : '', editId: s.id };
+  window._keepDraft = true; go('sale', null);
+}
+/* migración: ventas ya contadas pero con entrega programada hoy o después → órdenes pendientes (con confirmación) */
+function ordersMigrate() {
+  if (S.settings.ordersV === 1) return;
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const cand = S.sales.filter(s => s.status === undefined && s.when && !s.done && Date.parse(s.when) >= start.getTime());
+  S.settings.ordersV = 1;
+  if (cand.length && confirm(L(`Encontré ${cand.length} entrega(s) programadas para hoy o después que estaban contadas como ventas.\n\n¿Pasarlas a órdenes pendientes? (Se devuelve su stock y no cuentan como ganancia hasta que toques “Orden hecha”.)`, `I found ${cand.length} delivery(ies) scheduled for today or later that were counted as sales.\n\nMove them to pending orders? (Their stock is returned and they do not count as profit until you tap “Order done”.)`))) {
+    try { localStorage.setItem('bc_v1_pre_orders', localStorage.getItem('bc_v1') || ''); } catch (e) {}
+    cand.forEach(s => { const p = prod(s.pid); if (p) p.stock = r2(p.stock + s.qty); S.fund = S.fund.filter(f => f.saleId !== s.id); s.created = s.date; s.status = 'pending'; s.done = false; });
+  }
+  save();
+}
+
+/* ---------- tarjeta de pendientes en Inicio ---------- */
+function pendingCard() {
+  const a = pendingSales().sort((x, y) => (x.when || '9').localeCompare(y.when || '9')); if (!a.length) return '';
+  const zc = {}; a.forEach(s => { const z = orderZone(s) || L('Sin zona', 'No area'); zc[z] = (zc[z] || 0) + 1; });
+  return `<div class="card" data-nt><h3>${L('Órdenes pendientes', 'Pending orders')} · ${a.length}</h3>
+   <div class="chips">${Object.entries(zc).sort((x, y) => y[1] - x[1]).map(([z, n]) => `<span class="chip">${esc(z)} ${n}</span>`).join('')}</div>
+   ${a.slice(0, 6).map(s => `<div class="item"><span class="dot ${s.when && Date.parse(s.when) < Date.now() ? 'red' : 'green'}" data-act="sopen" data-id="${s.id}"></span><div class="t" data-act="sopen" data-id="${s.id}"><b>${esc(s.customer || s.name)}</b><small>${s.when ? whenTxt(s.when) + ' · ' : ''}${esc(s.name)} × ${s.qty}${s.address ? ' · ' + esc(s.address) : ''}</small></div><button class="btn sm" data-act="odone" data-id="${s.id}">✓ ${L('Hecha', 'Done')}</button></div>`).join('')}
+   ${a.length > 6 ? `<div class="hint">+${a.length - 6} ${L('más en Historial → Pendientes', 'more in History → Pending')}</div>` : ''}
+   ${a.some(s => s.when) ? `<button class="btn alt sm" style="width:100%;margin:10px 0 0" data-act="rtgo">🗓 ${L('Ruta del día', 'Day route')}</button>` : ''}</div>`;
+}
+
+/* ---------- recibo en imagen para quien entrega ---------- */
+const FONT = '-apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+function wrapLines(ctx, text, maxW) {
+  const out = []; String(text || '').split('\n').forEach(par => { let line = ''; par.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); out.push(line); });
+  return out;
+}
+function receiptCaption(s) {
+  const cu = cCust(s.cid), link = navLink(s);
+  return tr([`📦 DropBook · ${L('Entrega', 'Delivery')} ${s.when ? whenTxt(s.when) : ''}`.trim(), `👤 ${s.customer || '—'}${cu && cu.phone ? ' · 📞 ' + cu.phone : ''}`, `📍 ${s.address || '—'}`, link ? `🗺 ${link}` : '', s.driver ? `💵 Tu pago: ${money(s.driver)}` : ''].filter(Boolean).join('\n'));
+}
+function drawReceipt(ctx, s, W, real) {
+  const pad = 64, cu = cCust(s.cid), link = navLink(s), done = s.status === 'done';
+  const T = (es, en) => L(es, en);
+  let y = 0;
+  const fill = (x, yy, w, h, col, r) => { if (!real) return; ctx.fillStyle = col; if (r) { ctx.beginPath(); ctx.roundRect(x, yy, w, h, r); ctx.fill(); } else ctx.fillRect(x, yy, w, h); };
+  const text = (str, x, yy, size, col, weight, maxW, lh) => { ctx.font = `${weight || 600} ${size}px ${FONT}`; ctx.fillStyle = col; ctx.textBaseline = 'top'; const lines = maxW ? wrapLines(ctx, str, maxW) : [str]; lines.forEach((ln, i) => { if (real) ctx.fillText(ln, x, yy + i * (lh || size * 1.18)); }); return lines.length * (lh || size * 1.18); };
+  // cabecera
+  if (real) { const g = ctx.createLinearGradient(0, 0, W, 260); g.addColorStop(0, '#06241a'); g.addColorStop(1, '#14684b'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 270); }
+  text('DropBook', pad, 44, 40, '#f0cf7a', 800); text(done ? T('ENTREGADA', 'DELIVERED') : T('ENTREGA', 'DELIVERY'), W - pad - (done ? 250 : 170), 48, 34, '#bfe3d0', 700);
+  const when = s.when ? new Date(s.when) : null;
+  text(when ? when.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }) : T('Sin hora programada', 'No time set'), pad, 112, 40, '#d6efe3', 600, W - 2 * pad);
+  text(when ? when.toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit' }) : '', pad, 160, 84, '#ffffff', 800);
+  y = 310;
+  // cliente
+  y += 0; text(T('CLIENTE', 'CUSTOMER'), pad, y, 26, '#5b7a6c', 800); y += 40;
+  y += text(s.customer || '—', pad, y, 62, '#0b2e22', 800, W - 2 * pad, 70); if (cu && cu.phone) y += text(cu.phone, pad, y + 4, 44, '#0f5a41', 700) + 4; y += 30;
+  // dirección
+  text(T('DIRECCIÓN', 'ADDRESS'), pad, y, 26, '#5b7a6c', 800); y += 40;
+  ctx.font = `800 64px ${FONT}`; const aLines = wrapLines(ctx, s.address || T('Sin dirección', 'No address'), W - 2 * pad - 60), bh = aLines.length * 76 + 70;
+  fill(pad - 16, y - 12, W - 2 * pad + 32, bh + (orderZone(s) ? 52 : 0), '#e6f4ec', 26);
+  y += text(s.address || T('Sin dirección', 'No address'), pad + 14, y + 8, 64, '#0b2e22', 800, W - 2 * pad - 60, 76) + 10;
+  if (orderZone(s)) y += text('📍 ' + orderZone(s), pad + 14, y + 12, 36, '#0f5a41', 700) + 20;
+  y += 54;
+  // producto
+  text(T('ENTREGAR', 'DELIVER'), pad, y, 26, '#5b7a6c', 800); y += 40;
+  y += text(`${s.name} × ${s.qty}`, pad, y, 56, '#0b2e22', 800, W - 2 * pad, 64) + 24;
+  if (s.notes) { ctx.font = `600 40px ${FONT}`; const nl = wrapLines(ctx, s.notes, W - 2 * pad - 60), nh = nl.length * 50 + 74; fill(pad - 16, y, W - 2 * pad + 32, nh, '#fff3c4', 22); text(T('NOTAS', 'NOTES'), pad + 14, y + 16, 24, '#8a6d00', 800); text(s.notes, pad + 14, y + 52, 40, '#4a3a00', 600, W - 2 * pad - 60, 50); y += nh + 26; }
+  // datos
+  const stats = [[s.km > 0 ? `${s.km} km` : '—', T('Distancia (ida)', 'Distance (one way)')], [s.driver ? money(s.driver) : '—', T('Tu pago', 'Your pay')]];
+  stats.forEach(([v, l], i) => { const x = pad + i * ((W - 2 * pad) / 2); text(v, x, y, 58, i ? '#0f5a41' : '#0b2e22', 800); text(l, x, y + 68, 28, '#5b7a6c', 600); });
+  y += 130;
+  if (link) { text(T('Mapa: toca el enlace del mensaje que acompaña esta imagen', 'Map: tap the link in the message that comes with this image'), pad, y, 28, '#5b7a6c', 600, W - 2 * pad, 36); y += 76; }
+  if (done) { if (real) { ctx.save(); ctx.translate(W - 330, y - 150); ctx.rotate(-0.12); ctx.strokeStyle = '#14684b'; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(0, 0, 270, 96, 18); ctx.stroke(); ctx.restore(); text('✓ ' + T('HECHA', 'DONE'), W - 300, y - 124, 54, '#14684b', 800); } }
+  text(`${orderNo(s)} · DropBook`, pad, y, 26, '#8aa699', 600); y += 70;
+  return y;
+}
+async function orderImage(s) {
+  const W = 1080, probe = document.createElement('canvas').getContext('2d'), H = Math.ceil(drawReceipt(probe, s, W, false));
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
+  if (!ctx.roundRect) ctx.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); drawReceipt(ctx, s, W, true);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); return { blob, url: c.toDataURL('image/png'), w: W, h: H };
+}
+const RC = {};
+function prepReceipt(s) {
+  const key = JSON.stringify([s.when, s.address, s.customer, s.notes, s.qty, s.driver, s.km, s.status, s.name, s.nav, S.settings.lang]);
+  if (RC[s.id] && RC[s.id].key === key) return RC[s.id].p;
+  const e = RC[s.id] = { key, res: null }; e.p = orderImage(s).then(r => { e.res = r; const box = document.getElementById('rcimg'); if (box && box.dataset.id == s.id) box.innerHTML = `<img src="${r.url}" alt="receipt" style="width:100%;border-radius:14px;border:1px solid var(--bd)">`; return r; });
+  return e.p;
+}
+function receiptBlock(s) {
+  setTimeout(() => prepReceipt(s), 0);
+  return `<div class="card" data-nt><h3>${L('Enviar a quien entrega (imagen)', 'Send to the driver (image)')}</h3>
+   <div id="rcimg" data-id="${s.id}" class="hint">${L('Preparando imagen…', 'Preparing image…')}</div>
+   <label>${L('WhatsApp de quien entrega', 'Driver WhatsApp')}</label><input id="wph" inputmode="tel" placeholder="416 555 1234" value="${esc(S.settings.driverPhone)}">
+   <button class="btn wa" data-act="rcsend" data-id="${s.id}">${L('ENVIAR IMAGEN POR WHATSAPP', 'SEND IMAGE VIA WHATSAPP')}</button>
+   <div class="hint">${L('Se abre el menú de compartir: elige WhatsApp y su chat. Debajo de la imagen va el enlace del mapa: ella lo toca y la lleva a la dirección.', 'The share sheet opens: pick WhatsApp and her chat. The map link goes with the image: she taps it and it takes her to the address.')}</div></div>`;
+}
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act, id = +el.dataset.id || el.dataset.id;
+  const find = () => S.sales.find(x => String(x.id) === String(id));
+  if (a === 'rcsend') {
+    const s = find(); if (!s) return; const raw = ($('#wph')?.value || '').trim(); if (raw && raw !== S.settings.driverPhone) { S.settings.driverPhone = raw; save(); }
+    const r = (RC[s.id] && RC[s.id].res) || await prepReceipt(s), file = new File([r.blob], 'dropbook-' + orderNo(s).slice(1) + '.png', { type: 'image/png' }), caption = receiptCaption(s);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: caption }); } catch (err) { /* cancelado */ } }
+    else { const u = URL.createObjectURL(r.blob), d = document.createElement('a'); d.href = u; d.download = file.name; document.body.appendChild(d); d.click(); setTimeout(() => { URL.revokeObjectURL(u); d.remove(); }, 800);
+      const n = waNumber(raw || S.settings.driverPhone); window.open((n ? 'https://wa.me/' + n : 'https://wa.me/') + '?text=' + encodeURIComponent(caption), '_blank'); toast(L('Imagen guardada. Adjúntala en WhatsApp (clip → Fotos).', 'Image saved. Attach it in WhatsApp (clip → Photos).')); }
+  } else if (a === 'odone') { const s = find(); if (s && completeOrder(s.id)) { toast(L('Orden hecha ✓ Recibo guardado', 'Order done ✓ Receipt saved')); if (view === 'history' && sub && sub.id === s.id) render(); else if (view === 'home' || view === 'history') render(); else go('home'); }
+  } else if (a === 'oundo') { const s = find(); if (s && confirm(L('¿Volver esta orden a pendiente? El stock regresa y deja de contar como ganancia.', 'Move this order back to pending? Stock is returned and it stops counting as profit.')) && undoOrder(s.id)) { toast(L('Orden devuelta a pendiente', 'Order moved back to pending')); render(); }
+  } else if (a === 'oedit') editOrder(id);
+});
+
+/* ---------- direcciones inteligentes ---------- */
+let ASG = [], asgT = null;
+const aNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function addrPool() {
+  const seen = new Map(), add = o => { if (!o.a) return; const k = aNorm(o.a); if (!seen.has(k)) seen.set(k, o); else { const e = seen.get(k); if (!e.cid && o.cid) Object.assign(e, { cid: o.cid, who: o.who }); if (e.lat == null && o.lat != null) Object.assign(e, { lat: o.lat, lng: o.lng }); } };
+  S.customers.forEach(c => add({ a: c.address, zone: c.zone, lat: c.lat, lng: c.lng, who: c.name, cid: c.id }));
+  S.sales.forEach(s => { const co = coordsOf(s) || {}; add({ a: s.address, who: s.customer, cid: s.cid, lat: co.lat ?? null, lng: co.lng ?? null }); });
+  return [...seen.values()];
+}
+function addrLocal(q) {
+  const nq = aNorm(q); if (nq.length < 2) return [];
+  const toks = nq.split(' ');
+  return addrPool().map(o => { const n = aNorm(o.a); if (!toks.every(t => n.includes(t))) return null; return { o, r: n.startsWith(nq) ? 0 : n.split(' ').some(w => w.startsWith(toks[0])) ? 1 : 2 }; }).filter(Boolean).sort((a, b) => a.r - b.r).slice(0, 5).map(x => ({ ...x.o, src: 'local' }));
+}
+async function addrOnline(q) {
+  const key = S.settings.geoKey; if (!key || q.trim().length < 3 || navigator.onLine === false) return [];
+  const st = S.settings, bias = typeof st.baseLat === 'number' ? `&bias=proximity:${st.baseLng},${st.baseLat}` : '&bias=proximity:-79.38,43.75';
+  try { const r = await fetch(`https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(q)}&filter=countrycode:ca&limit=5&lang=en${bias}&apiKey=${encodeURIComponent(key)}`); if (!r.ok) return []; const j = await r.json();
+    return (j.features || []).map(f => ({ a: f.properties.formatted, lat: f.properties.lat, lng: f.properties.lon, zone: detectZone([f.properties.suburb, f.properties.city, f.properties.district].filter(Boolean).join(' ') + ' ' + f.properties.formatted), src: 'online' })); } catch (e) { return []; }
+}
+function paintAsg() {
+  const box = $('#asg'); if (!box) return;
+  box.innerHTML = ASG.map((o, i) => `<button type="button" class="as" data-act="asel" data-i="${i}"><span>${o.src === 'online' ? '🌐' : o.cid ? '👤' : '🕘'}</span><span class="at"><b>${esc(o.a)}</b>${o.who || o.zone ? `<small>${esc([o.who, o.zone].filter(Boolean).join(' · '))}</small>` : ''}</span></button>`).join('');
+  box.hidden = !ASG.length;
+}
+const zoneChipHtml = v => { const z = detectZone(v); return z ? `📍 ${L('Zona', 'Area')}: <b>${esc(z)}</b>` : ''; };
+function paintZone(v) { const c = $('#zchip'); if (c) c.innerHTML = zoneChipHtml(v); }
+document.addEventListener('input', e => {
+  if (e.target.id !== 'da') return; const q = e.target.value; paintZone(q); ASG = addrLocal(q); paintAsg();
+  clearTimeout(asgT); if (S.settings.geoKey && q.trim().length >= 3) asgT = setTimeout(async () => { const on = await addrOnline(q); if ($('#da') && $('#da').value === q) { const have = new Set(ASG.map(o => aNorm(o.a))); ASG = [...ASG, ...on.filter(o => !have.has(aNorm(o.a)))].slice(0, 7); paintAsg(); } }, 320);
+});
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act=asel]'); if (!el) return; const o = ASG[+el.dataset.i]; if (!o) return;
+  $('#da').value = o.a; if (o.lat != null && o.lng != null && $('#dn')) $('#dn').value = geoLink(o.lat, o.lng); paintZone(o.a + ' ' + (o.zone || ''));
+  if ($('#zchip') && o.zone && !detectZone(o.a)) $('#zchip').innerHTML = `📍 ${L('Zona', 'Area')}: <b>${esc(o.zone)}</b>`;
+  if (o.cid && $('#nn') && !$('#nn').value.trim()) { $('#nn').value = o.who || ''; onCustType(true); }
+  ASG = []; paintAsg(); $('#da').dispatchEvent(new Event('change', { bubbles: true }));
+});
+
+/* DropBook — módulo CRM (clientes). Se carga ANTES de app.js; solo usa sus globales al ejecutarse. */
 'use strict';
 const cNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const cDig = s => String(s || '').replace(/\D/g, '');
@@ -688,7 +961,7 @@ function cFindDup(o, exceptId) {
   return S.customers.find(c => c.id !== exceptId && ((ph.length >= 7 && cDig(c.phone).slice(-10) === ph.slice(-10)) || (nm && cNorm(c.name) === nm))) || null;
 }
 function cNew(o) {
-  return { id: uid(), name: (o.name || '').trim(), phone: (o.phone || '').trim(), address: (o.address || '').trim(), zone: (o.zone || '').trim(), lat: o.lat ?? null, lng: o.lng ?? null,
+  return { id: uid(), name: (o.name || '').trim(), phone: (o.phone || '').trim(), address: (o.address || '').trim(), zone: (o.zone || '').trim() || detectZone(o.address), lat: o.lat ?? null, lng: o.lng ?? null,
     kind: o.kind || S.settings.kinds[0], priceType: o.priceType || S.settings.priceTypes[0], freeDelivery: !!o.freeDelivery, statusOverride: o.statusOverride || '',
     notes: o.notes || '', created: o.created || new Date().toISOString(), interests: [], prices: {} };
 }
@@ -711,7 +984,7 @@ function migrate() {
 function custStats() {
   const m = new Map();
   S.customers.forEach(c => m.set(c.id, { ops: 0, units: 0, spent: 0, net: 0, first: null, last: null, by: {}, del: 0, pick: 0 }));
-  S.sales.forEach(s => {
+  doneSales().forEach(s => {
     const t = m.get(s.cid); if (!t) return;
     t.ops++; t.units += s.qty; t.spent += s.rev; t.net += s.net;
     const d = new Date(s.date); if (!t.first || d < t.first) t.first = d; if (!t.last || d > t.last) t.last = d;
@@ -757,20 +1030,21 @@ const cDate = d => d ? fdate(d) : '—';
 
 /* ---------- Venta: selector de cliente ---------- */
 function custBlock(d) {
-  const nc = d.nc || {};
-  const opts = [...S.customers].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}" ${d.cid === c.id ? 'selected' : ''}>${esc(c.name)}${c.zone ? ' · ' + esc(c.zone) : ''}</option>`).join('');
-  return `<label>Cliente</label><select id="sc" onchange="onCust()"><option value="">Sin cliente (venta anónima)</option><option value="__new" ${d.cid === '__new' ? 'selected' : ''}>＋ Nuevo cliente…</option>${opts}</select>
+  const nc = d.nc || {}, known = cCust(d.cid);
+  const dl = [...S.customers].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${esc(c.name)}">${esc([c.phone, c.zone].filter(Boolean).join(' · '))}</option>`).join('');
+  return `<label data-nt>${L('Cliente (vacío = venta anónima)', 'Customer (empty = anonymous sale)')}</label><input type="hidden" id="sc" value="${esc(d.cid || '')}">
+  <input id="nn" list="cl" autocomplete="off" placeholder="Nombre o teléfono" value="${esc(d.cq ?? (known ? known.name : nc.name) ?? '')}" oninput="onCustType()" onchange="onCustType(true)"><datalist id="cl">${dl}</datalist>
   <div id="ncf" ${d.cid === '__new' ? '' : 'hidden'}>
+   <div class="hint" data-nt>${L('Cliente nuevo: se guarda solo al guardar la orden.', 'New customer: saved automatically when you save the order.')}</div>
    <button class="btn alt sm" data-act="cpick1">📲 Elegir de mis contactos</button>
-   <input id="nn" placeholder="Nombre" value="${esc(nc.name)}" style="margin-top:8px"><input id="np" inputmode="tel" placeholder="Teléfono" value="${esc(nc.phone)}" style="margin-top:8px">
-   <input id="nz" list="zl" placeholder="Zona o ciudad" value="${esc(nc.zone)}" style="margin-top:8px"><datalist id="zl">${S.settings.zones.map(z => `<option value="${esc(z)}">`).join('')}</datalist>
-   <input id="nad" placeholder="Dirección (opcional)" value="${esc(nc.address)}" style="margin-top:8px"></div>
+   <input id="np" inputmode="tel" placeholder="Teléfono (opcional)" value="${esc(nc.phone)}" style="margin-top:8px">
+   <input id="nz" list="zl" placeholder="Zona o ciudad (se detecta sola)" value="${esc(nc.zone)}" style="margin-top:8px"><datalist id="zl">${S.settings.zones.map(z => `<option value="${esc(z)}">`).join('')}</datalist></div>
   <div id="cinfo"></div>`;
 }
 function crmRead(d) {
   const g = id => $('#' + id)?.value;
-  if ($('#sc')) d.cid = g('sc');
-  if (d.cid === '__new') d.nc = { name: g('nn') ?? '', phone: g('np') ?? '', zone: g('nz') ?? '', address: g('nad') ?? '' };
+  if ($('#sc')) { d.cid = g('sc'); d.cq = g('nn') ?? ''; }
+  if (d.cid === '__new') d.nc = { name: d.cq ?? '', phone: g('np') ?? '', zone: g('nz') ?? '', address: d.address || '' };
 }
 function crmPrefill(d) {
   const c = cCust(d.cid); if (!c) return;
@@ -778,11 +1052,19 @@ function crmPrefill(d) {
   if (!d.address) d.address = c.address;
   if (!d.nav && cHasGeo(c)) d.nav = geoLink(c.lat, c.lng);
 }
-window.onCust = () => {
-  readDraft(); const c = cCust(draft.cid);
-  if (draft.cid === '__new') { /* mostrar campos */ }
-  if (c && draft.type === 'delivery') { draft.customer = c.name; draft.address = c.address || draft.address; if (cHasGeo(c)) draft.nav = geoLink(c.lat, c.lng); }
-  const keep = draft; render(); draft = keep;
+window.onCustType = final => {
+  if (!$('#sc')) return;
+  const v = $('#nn').value.trim(), digits = v.replace(/\D/g, '');
+  const c = v ? (S.customers.find(x => cNorm(x.name) === cNorm(v)) || (digits.length >= 7 && !/[a-z]/i.test(v) && S.customers.find(x => x.phone.replace(/\D/g, '').endsWith(digits.slice(-10)))) || null) : null;
+  const nid = c ? c.id : v ? '__new' : '', prev = $('#sc').value;
+  $('#sc').value = nid; $('#ncf').hidden = nid !== '__new';
+  if (c && final && $('#nn').value !== c.name) $('#nn').value = c.name;
+  if (nid !== prev) {
+    if (c) { if ($('#dc')) $('#dc').value = c.name; if (c.address && $('#da') && !$('#da').value) $('#da').value = c.address; if (cHasGeo(c) && $('#dn') && !$('#dn').value) $('#dn').value = geoLink(c.lat, c.lng);
+      if (c.address && $('#dkm') && !$('#dkm').value && draft?.type === 'delivery' && navigator.onLine !== false) setTimeout(() => { if (!$('#dkm').value) estimateDistance(); }, 50); }
+    else if ($('#dc') && v) $('#dc').value = v;
+    updateCalc();
+  } else if (nid === '__new' && $('#dc') && !$('#dc').dataset.edited) $('#dc').value = v;
 };
 function crmInfo(d, p) {
   const box = $('#cinfo'); if (!box) return;
@@ -792,6 +1074,8 @@ function crmInfo(d, p) {
   const intr = (c.interests || []).filter(i => i.pid === p.id && !i.done && i.price > 0).slice(-1)[0];
   let h = `<div style="margin-top:8px">${cChip(st, 's-' + st)} ${cChip(c.kind)} ${cChip(c.priceType)} ${T.ops ? cChip(cDelMode(c, T)) : ''}</div>
    <div class="hint">${T.ops ? `${T.ops} compras · última ${cDate(T.last)} · gastado ${money(T.spent)}` : 'Aún no ha comprado'}</div>`;
+  const lastS = doneSales().filter(x => x.cid === c.id).sort((x, y) => y.date.localeCompare(x.date))[0];
+  if (lastS) h += `<button class="btn alt sm" style="width:100%;margin:8px 0 0" data-act="repeat" data-nt>↻ ${L('Repetir última compra', 'Repeat last purchase')}: ${esc(lastS.name)} × ${lastS.qty} · ${money(lastS.rev)}</button>`;
   if (sug) {
     const sTotal = r2(sug.v * qty), diff = total > 0 && Math.abs(total - sTotal) > 0.009;
     h += `<div class="hint"><b>Precio sugerido:</b> ${money(sug.v)}/${esc(unitName(p))} (${esc(sug.src)}) → ${money(sTotal)} total (cant. ${qty}).${diff ? ` Ahora llevas ${money(qty ? total / qty : 0)}/${esc(unitName(p))}.` : ''}</div>`;
@@ -803,8 +1087,8 @@ function crmInfo(d, p) {
 function crmResolveCustomer(d) {
   if (!d.cid) return '';
   if (d.cid !== '__new') return d.cid;
-  const nc = d.nc || {};
-  if (!nc.name.trim()) { toast('Falta el nombre del cliente'); return false; }
+  const nc = d.nc || {}; if (!nc.address) nc.address = d.address || '';
+  if (!nc.name.trim() || !/[a-zA-ZÀ-ÿ]/.test(nc.name)) { toast('Escribe el nombre del cliente (o déjalo vacío si es anónimo)'); return false; }
   const dup = cFindDup(nc);
   if (dup && confirm(`Ya existe "${dup.name}"${dup.phone ? ' (' + dup.phone + ')' : ''}. ¿Usar ese cliente? (Cancelar = crear uno nuevo)`)) return dup.id;
   const c = cNew(nc); S.customers.push(c); return c.id;
@@ -812,6 +1096,7 @@ function crmResolveCustomer(d) {
 function crmAfterSale(s, d) {
   const c = cCust(s.cid); if (!c) return;
   if (!c.address && d.address) c.address = d.address;
+  if (!c.zone) c.zone = detectZone(c.address || d.address);
   const m = /(?:ll=|q=)(-?\d+\.?\d*),(-?\d+\.?\d*)/.exec(d.nav || '');
   if (m && !cHasGeo(c)) { c.lat = +m[1]; c.lng = +m[2]; }
   s.customer = c.name;
@@ -901,7 +1186,7 @@ function cProfile(id) {
   const c = cCust(id); if (!c) return '<div class="card">Cliente no encontrado.</div>';
   const T = custStats().get(id), st = cStatus(c, T), mode = cDelMode(c, T);
   const prods = Object.entries(T.by).sort((a, b) => b[1].units - a[1].units);
-  const sales = S.sales.filter(s => s.cid === id).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const sales = doneSales().filter(s => s.cid === id).sort((a, b) => new Date(b.date) - new Date(a.date));
   const near = cHasGeo(c) ? S.customers.filter(o => o.id !== id && cHasGeo(o)).map(o => ({ o, km: cHav(c.lat, c.lng, o.lat, o.lng) })).filter(x => x.km <= 5).sort((a, b) => a.km - b.km).slice(0, 5) : [];
   const ph = cDig(c.phone);
   const maps = cHasGeo(c) ? `https://maps.apple.com/?ll=${c.lat},${c.lng}` : (c.address ? 'https://maps.apple.com/?q=' + encodeURIComponent(c.address) : '');
@@ -997,7 +1282,7 @@ function cInsights() {
   const freq = rows.filter(r => r.st === 'Frecuente');
   const potAll = rows.filter(r => r.st === 'Potencial');
   const byType = {}; rows.forEach(r => (byType[r.c.priceType] = byType[r.c.priceType] || []).push(r));
-  const zr = {}; S.sales.forEach(s => { const c = cCust(s.cid); const z = c?.zone || (c ? 'Sin zona' : 'Sin cliente'); const o = zr[z] || (zr[z] = { rev: 0, net: 0, n: 0 }); o.rev += s.rev; o.net += s.net; o.n++; });
+  const zr = {}; doneSales().forEach(s => { const c = cCust(s.cid); const z = c?.zone || (c ? 'Sin zona' : 'Sin cliente'); const o = zr[z] || (zr[z] = { rev: 0, net: 0, n: 0 }); o.rev += s.rev; o.net += s.net; o.n++; });
   const offer = rows.filter(r => r.t.ops && ['Nuevo', 'Activo', 'Frecuente'].includes(r.st) && !r.t.by[cIns.pid2]).sort((a, b) => b.t.spent - a.t.spent).slice(0, 8);
   const L = (a, f) => a.length ? a.map(f).join('') : '<div class="mu">Sin datos aún.</div>';
   const cl = (r, ex) => `<div class="line" data-act="cview" data-id="${r.c.id}"><span>${esc(r.c.name)}${r.c.zone ? ' · ' + esc(r.c.zone) : ''}</span><span class="mu">${ex}</span></div>`;
@@ -1102,7 +1387,7 @@ function cImport() {
 }
 function cFill(name, phone) {
   [['nn', 'np'], ['cn', 'cp']].forEach(([a, b]) => { if ($('#' + a)) { $('#' + a).value = name || ''; if ($('#' + b)) $('#' + b).value = phone || ''; } });
-  if ($('#sp')) updateCalc();
+  if ($('#sc')) onCustType(true); else if ($('#sp')) updateCalc();
 }
 document.addEventListener('change', e => {
   if (e.target.id !== 'vcf') return;
@@ -1175,7 +1460,7 @@ async function crmClick(a, el, id) {
   return false;
 }
 
-/* BUSINESS CONTROL PRO — pago sugerido, recordatorios, ayuda/guía, entrada (splash + onboarding). Todo local en el dispositivo. */
+/* DropBook PRO — pago sugerido, recordatorios, ayuda/guía, entrada (splash + onboarding). Todo local en el dispositivo. */
 'use strict';
 const L = (es, en) => (S.settings.lang === 'en' ? en : es);
 const APP_VERSION = '5.0 Pro';
@@ -1242,7 +1527,7 @@ async function estimateDistance() {
     else org = await new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), no, { enableHighAccuracy: true, timeout: 10000 }) : no());
     let rt = await osrmRoute(org, dest), src = 'route';
     if (!rt) { const km = Math.max(0.5, Math.round(cHav(org.lat, org.lng, dest.lat, dest.lng) * 1.3 * 10) / 10); rt = { km, mins: Math.round(km / (st.avgSpeed || 35) * 60) }; src = 'line'; }
-    draft.km = rt.km; draft.tin = rt.mins; draft.tout = rt.mins; draft.driverEdited = false; draft.gasEdited = false;
+    draft.km = rt.km; draft.kmAuto = true; draft.tin = rt.mins; draft.tout = rt.mins; draft.driverEdited = false; draft.gasEdited = false;
     if (!draft.nav) draft.nav = geoLink(dest.lat, dest.lng);
     if (otxt && otxt !== st.baseAddress) { st.baseAddress = otxt; save(); }
     const keep = draft; render(); draft = keep; updateCalc();
@@ -1255,7 +1540,7 @@ async function estimateDistance() {
 /* =====================  ENTREGAS PROGRAMADAS Y RECORDATORIOS  ===================== */
 const whenTxt = iso => new Date(iso).toLocaleString(LOC(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const toLocalInput = iso => { const d = new Date(iso), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-function upcomingDeliveries() { return S.sales.filter(s => s.when && !s.done).sort((a, b) => a.when.localeCompare(b.when)); }
+function upcomingDeliveries() { return S.sales.filter(s => s.when && isOpen(s)).sort((a, b) => a.when.localeCompare(b.when)); }
 function untilTxt(iso) {
   const m = Math.round((Date.parse(iso) - Date.now()) / 60000), a = Math.abs(m);
   const t = a < 60 ? `${a} min` : a < 1440 ? `${Math.floor(a / 60)} h ${a % 60 ? (a % 60) + ' min' : ''}`.trim() : `${Math.round(a / 1440)} ${L('d', 'd')}`;
@@ -1265,7 +1550,7 @@ function ics(s) {
   const st = Date.parse(s.when), en = st + 3600000, lead = S.settings.remindMin || 60;
   const f = t => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc2 = x => String(x || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BUSINESS CONTROL//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${s.id}@businesscontrol`, `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(st)}`, `DTEND:${f(en)}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DropBook//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${s.id}@dropbook`, `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(st)}`, `DTEND:${f(en)}`,
     `SUMMARY:${esc2((L('Entrega: ', 'Delivery: ')) + (s.customer || s.name))}`, `LOCATION:${esc2(s.address)}`, `DESCRIPTION:${esc2(deliveryMsg(s))}`,
     'BEGIN:VALARM', `TRIGGER:-PT${lead}M`, 'ACTION:DISPLAY', `DESCRIPTION:${esc2(L('Entrega en ' + lead + ' min', 'Delivery in ' + lead + ' min'))}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
@@ -1324,8 +1609,8 @@ const HELP = {
     es: { t: 'Mi dinero', what: 'Tu dinero personal, aparte del negocio: ingresos de otros trabajos, gastos de la casa y biles fijos como renta, luz o internet.', when: 'Cada vez que cobres algo, gastes o tengas un pago por vencer.', how: ['Toca Ingreso o Gasto y anota monto, categoría y fecha.', 'Añade tus biles fijos con el día en que vencen; te aviso 3 días antes.', 'Cuando pagues un bil toca Pagar: se registra como gasto del mes.', 'Mira “En qué gastas” para ver a dónde se va tu dinero y exporta el mes en CSV.'] },
     en: { t: 'My money', what: 'Your personal money, separate from the business: income from other work, household spending and fixed bills like rent, power or internet.', when: 'Whenever you get paid, spend, or have a payment coming due.', how: ['Tap Income or Expense and enter amount, category and date.', 'Add your fixed bills with the day they are due; I warn you 3 days ahead.', 'When you pay a bill tap Pay: it is recorded as a spending for the month.', 'Check “Where your money goes” to see where it goes and export the month as CSV.'] } },
   sale: {
-    es: { t: 'Nueva venta', what: 'Registra una operación y calcula sola el costo, los gastos, la ganancia neta y el margen. El semáforo te dice si te conviene.', when: 'Cada vez que vendas. Toma unos 20 segundos.', how: ['Elige el cliente (o créalo) y el producto.', 'Escribe la cantidad y el precio total.', 'Si es delivery, pon la distancia: la app sugiere el pago de la conductora y la gasolina, y tú los puedes editar. Elige también fecha y hora para recibir un recordatorio.', 'Mira el semáforo, guarda y envía el pedido por WhatsApp.'] },
-    en: { t: 'New sale', what: 'Records a transaction and calculates cost, expenses, net profit and margin for you. The traffic light tells you if it is worth it.', when: 'Every time you sell. It takes about 20 seconds.', how: ['Choose the customer (or create one) and the product.', 'Enter the quantity and the total price.', 'For delivery, enter the distance: the app suggests the driver pay and fuel, and you can edit them. Also pick a date and time to get a reminder.', 'Check the traffic light, save, and send the order by WhatsApp.'] } },
+    es: { t: 'Nueva orden', what: 'Registra un pedido y calcula sola el costo, los gastos, la ganancia estimada y el margen. Queda como orden pendiente hasta que la entregues.', when: 'Cada vez que te hagan un pedido, aunque sea para otro día.', how: ['Elige el cliente (o créalo) y el producto.', 'Escribe la cantidad y el precio total.', 'Si es delivery, pon la distancia: la app sugiere el pago de la conductora y la gasolina, y tú los puedes editar. Elige también fecha y hora para recibir un recordatorio.', 'Mira el semáforo y guarda. Desde la orden envías la imagen a quien entrega; al entregar toca ORDEN HECHA y se crea el recibo.'] },
+    en: { t: 'New order', what: 'Records an order and calculates cost, expenses, estimated profit and margin for you. It stays pending until it is delivered.', when: 'Every time you get an order, even for another day.', how: ['Choose the customer (or create one) and the product.', 'Enter the quantity and the total price.', 'For delivery, enter the distance: the app suggests the driver pay and fuel, and you can edit them. Also pick a date and time to get a reminder.', 'Check the traffic light and save. From the order you send the picture to the driver; when it is delivered tap ORDER DONE and the receipt is created.'] } },
   products: {
     es: { t: 'Productos', what: 'Tu catálogo de lo que compras y vendes: costo por unidad, existencias y precios.', when: 'Cuando compres mercancía nueva o repongas.', how: ['Toca “＋ Nuevo producto”.', 'Escribe el nombre, cómo se vende (unidad, caja, kg…), la cantidad comprada y el total pagado.', 'El costo por unidad se calcula solo y el stock baja con cada venta.', 'Usa “Reponer” cuando compres más: el costo se promedia.'] },
     en: { t: 'Products', what: 'Your catalog of what you buy and sell: unit cost, stock and prices.', when: 'When you buy new goods or restock.', how: ['Tap “＋ New product”.', 'Enter the name, how it is sold (unit, box, kg…), the quantity bought and the total paid.', 'Unit cost is calculated automatically and stock goes down with every sale.', 'Use “Restock” when you buy more: the cost is averaged.'] } },
@@ -1342,8 +1627,8 @@ const HELP = {
     es: { t: 'Ajustes', what: 'Aquí configuras márgenes, tarifas de la conductora, fondo, avisos, idioma, PIN y copias de seguridad.', when: 'Al empezar y cada vez que cambien tus costos.', how: ['Ajusta el margen verde y las tarifas de la conductora.', 'Cambia el idioma y los avisos.', 'Haz una copia de seguridad con frecuencia.', 'Crea un PIN para bloquear la app.'] },
     en: { t: 'Settings', what: 'Configure margins, driver rates, fund, reminders, language, PIN and backups here.', when: 'When you start and whenever your costs change.', how: ['Adjust the green margin and driver rates.', 'Change the language and reminders.', 'Make a backup often.', 'Create a PIN to lock the app.'] } },
   guide: {
-    es: { t: 'Guía', what: 'Explica qué es BUSINESS CONTROL, para qué sirve y cómo usarlo.', when: 'Cuando empieces o cuando quieras que otra persona aprenda a usarla.', how: ['Lee los pasos para empezar.', 'Toca el botón ? en cualquier pantalla para ver su ayuda.'] },
-    en: { t: 'Guide', what: 'Explains what BUSINESS CONTROL is, what it is for and how to use it.', when: 'When you start or when you want someone else to learn it.', how: ['Read the getting-started steps.', 'Tap the ? button on any screen to see its help.'] } }
+    es: { t: 'Guía', what: 'Explica qué es DropBook, para qué sirve y cómo usarlo.', when: 'Cuando empieces o cuando quieras que otra persona aprenda a usarla.', how: ['Lee los pasos para empezar.', 'Toca el botón ? en cualquier pantalla para ver su ayuda.'] },
+    en: { t: 'Guide', what: 'Explains what DropBook is, what it is for and how to use it.', when: 'When you start or when you want someone else to learn it.', how: ['Read the getting-started steps.', 'Tap the ? button on any screen to see its help.'] } }
 };
 function sheet(html) {
   const s = $('#sheet'); s.innerHTML = `<div class="sh-back" data-act="shclose"></div><div class="sh-box" data-nt><div class="sh-grab"></div>${html}</div>`; s.hidden = false; requestAnimationFrame(() => s.classList.add('on'));
@@ -1361,8 +1646,8 @@ function openHelp(v) {
 function vGuide() {
   const en = S.settings.lang === 'en', P = (es, e) => en ? e : es;
   const feats = en
-    ? ['Record a sale in about 20 seconds; cost, expenses, profit and margin are calculated for you.', 'My money: personal income, expenses and monthly bills with due-date warnings, separate from the business.', 'Traffic light on every sale (green, yellow, red) with the minimum price you can accept.', 'Catalog with unit cost, stock and any type of product (units, boxes, kg, liters…).', 'Customers: history, classification, per-customer prices, zones and follow-ups.', 'Delivery: driver pay suggested from distance and time (editable), WhatsApp message and calendar reminder.', 'Vehicle fund, dashboard, history and CSV export.', 'Spanish and English, PIN lock and backups.']
-    : ['Registra una venta en unos 20 segundos; costo, gastos, ganancia y margen se calculan solos.', 'Mi dinero: ingresos aparte, gastos personales y biles mensuales con aviso de vencimiento, separado del negocio.', 'Semáforo en cada venta (verde, amarillo, rojo) con el precio mínimo que puedes aceptar.', 'Catálogo con costo por unidad, stock y cualquier tipo de producto (unidades, cajas, kg, litros…).', 'Clientes: historial, clasificación, precios por cliente, zonas y seguimientos.', 'Delivery: pago a la conductora sugerido según distancia y tiempo (editable), mensaje de WhatsApp y recordatorio en el calendario.', 'Fondo del vehículo, panel de resumen, historial y exportación a CSV.', 'Español e inglés, bloqueo con PIN y copias de seguridad.'];
+    ? ['Orders first, sales when done: save an order, send the driver a picture with the address and map link, and tap “Order done” when it is delivered. Only then does it count as profit and take stock.', 'My money: fixed income, bills (weekly, biweekly or monthly) and expenses; it tells you how much your business must contribute each month to cover them.', 'Traffic light on every sale (green, yellow, red) with the minimum price you can accept.', 'Catalog with unit cost, stock and any type of product (units, boxes, kg, liters…).', 'Customers: history, classification, per-customer prices, zones and follow-ups.', 'Delivery: driver pay suggested from distance and time (editable), WhatsApp message and calendar reminder.', 'Vehicle fund, dashboard, history and CSV export.', 'Spanish and English, PIN lock and backups.']
+    : ['Primero la orden, luego la venta: guardas la orden, le envías a quien entrega una imagen con la dirección y el enlace del mapa, y al entregarla tocas “Orden hecha”. Solo entonces cuenta como ganancia y descuenta el stock.', 'Mi dinero: ingresos fijos, biles (semanales, quincenales o mensuales) y gastos; te dice cuánto debe aportar tu negocio al mes para cubrirlos.', 'Semáforo en cada venta (verde, amarillo, rojo) con el precio mínimo que puedes aceptar.', 'Catálogo con costo por unidad, stock y cualquier tipo de producto (unidades, cajas, kg, litros…).', 'Clientes: historial, clasificación, precios por cliente, zonas y seguimientos.', 'Delivery: pago a la conductora sugerido según distancia y tiempo (editable), mensaje de WhatsApp y recordatorio en el calendario.', 'Fondo del vehículo, panel de resumen, historial y exportación a CSV.', 'Español e inglés, bloqueo con PIN y copias de seguridad.'];
   const steps = en
     ? ['Open Settings and set your green margin, driver rates and weekly vehicle goal.', 'Add your first product (or create it while selling).', 'Record a sale: product, quantity, total price, pickup or delivery.', 'For delivery, add distance and date/time, then send it by WhatsApp.', 'Check the Overview every day and make a backup every week.']
     : ['Abre Ajustes y configura tu margen verde, las tarifas de la conductora y la meta semanal del vehículo.', 'Añade tu primer producto (o créalo al vender).', 'Registra una venta: producto, cantidad, precio total, pickup o delivery.', 'Si es delivery, añade distancia y fecha/hora y envíalo por WhatsApp.', 'Mira el Resumen cada día y haz una copia de seguridad cada semana.'];
@@ -1370,16 +1655,16 @@ function vGuide() {
     ? [['Where is my data stored?', 'Only on this device. Make backups in Settings (Download backup) and keep them in Files or iCloud.'], ['Does the person who delivers need the app?', 'No. They receive a normal WhatsApp message with the address, map and pay.'], ['How do I install it on my iPhone?', 'Open the link in Safari, tap Share, then “Add to Home Screen”.'], ['How is the driver pay suggested?', 'Base + distance × rate per km + time × rate per hour (round trip). You set the rates in Settings and can edit every amount.'], ['Will I get notifications?', 'Reminders appear inside the app. For an alert when the app is closed, add the delivery to your calendar: it carries an alarm before the time.'], ['Is there a cloud account?', 'Not yet. The PIN is a lock on this device. Cloud sync is a future step that needs a server.']]
     : [['¿Dónde se guardan mis datos?', 'Solo en este dispositivo. Haz copias en Ajustes (Descargar copia) y guárdalas en Archivos o iCloud.'], ['¿Quien entrega necesita la app?', 'No. Recibe un mensaje normal de WhatsApp con la dirección, el mapa y su pago.'], ['¿Cómo la instalo en mi iPhone?', 'Abre el enlace en Safari, toca Compartir y luego “Añadir a pantalla de inicio”.'], ['¿Cómo se sugiere el pago a la conductora?', 'Base + distancia × tarifa por km + tiempo × tarifa por hora (ida y vuelta). Las tarifas las defines en Ajustes y puedes editar cada monto.'], ['¿Recibiré notificaciones?', 'Los recordatorios aparecen dentro de la app. Para un aviso con la app cerrada, añade la entrega a tu calendario: lleva una alarma antes de la hora.'], ['¿Hay cuenta en la nube?', 'Todavía no. El PIN es un bloqueo en este dispositivo. La sincronización en la nube es un paso futuro que necesita un servidor.']];
   const pitch = en
-    ? { prob: 'Small resellers run on notebooks, WhatsApp and memory. They sell, but they cannot tell whether each sale actually made money after the product, fuel, the driver and the vehicle.', sol: 'BUSINESS CONTROL tells you the real profit of every sale in seconds, warns you when the margin is too low, plans deliveries and sends the whole route to the driver on WhatsApp.', who: ['Resellers and small distributors who deliver themselves or with a helper.', 'Home businesses that sell through WhatsApp and Instagram.', 'Anyone who wants business and personal money in one place, kept separate.'], why: ['Built around the phone: installs from the browser, no app store, works offline.', 'Real profit, not just revenue: product cost, fuel, driver and vehicle fund included.', 'The driver needs nothing installed: she gets a normal WhatsApp message with map and times.', 'Your data stays on your device. No account needed to start.'], next: ['Cloud account and sync between phones.', 'Accounts receivable and reorder suggestions.', 'Weekly closing report.', 'Multi-user access for teams.'] }
-    : { prob: 'Los pequeños revendedores trabajan con libretas, WhatsApp y memoria. Venden, pero no saben si cada venta de verdad dejó dinero después del producto, la gasolina, quien entrega y el vehículo.', sol: 'BUSINESS CONTROL te dice la ganancia real de cada venta en segundos, te avisa cuando el margen es muy bajo, planifica las entregas y le envía la ruta completa a quien entrega por WhatsApp.', who: ['Revendedores y pequeños distribuidores que entregan ellos mismos o con ayuda.', 'Negocios caseros que venden por WhatsApp e Instagram.', 'Quien quiera su dinero del negocio y el personal en un solo lugar, pero separado.'], why: ['Hecha para el teléfono: se instala desde el navegador, sin tienda de apps, y funciona sin internet.', 'Ganancia real, no solo ventas: incluye costo del producto, gasolina, quien entrega y fondo del vehículo.', 'Quien entrega no instala nada: le llega un WhatsApp normal con mapa y horarios.', 'Tus datos se quedan en tu dispositivo. No necesitas cuenta para empezar.'], next: ['Cuenta en la nube y sincronización entre teléfonos.', 'Cuentas por cobrar y sugerencias de reposición.', 'Informe de cierre semanal.', 'Acceso para varios usuarios o equipos.'] };
+    ? { prob: 'Small resellers run on notebooks, WhatsApp and memory. They sell, but they cannot tell whether each sale actually made money after the product, fuel, the driver and the vehicle.', sol: 'DropBook tells you the real profit of every sale in seconds, warns you when the margin is too low, plans deliveries and sends the whole route to the driver on WhatsApp.', who: ['Resellers and small distributors who deliver themselves or with a helper.', 'Home businesses that sell through WhatsApp and Instagram.', 'Anyone who wants business and personal money in one place, kept separate.'], why: ['Built around the phone: installs from the browser, no app store, works offline.', 'Real profit, not just revenue: product cost, fuel, driver and vehicle fund included.', 'The driver needs nothing installed: she gets a normal WhatsApp message with map and times.', 'Your data stays on your device. No account needed to start.'], next: ['Cloud account and sync between phones.', 'Accounts receivable and reorder suggestions.', 'Weekly closing report.', 'Multi-user access for teams.'] }
+    : { prob: 'Los pequeños revendedores trabajan con libretas, WhatsApp y memoria. Venden, pero no saben si cada venta de verdad dejó dinero después del producto, la gasolina, quien entrega y el vehículo.', sol: 'DropBook te dice la ganancia real de cada venta en segundos, te avisa cuando el margen es muy bajo, planifica las entregas y le envía la ruta completa a quien entrega por WhatsApp.', who: ['Revendedores y pequeños distribuidores que entregan ellos mismos o con ayuda.', 'Negocios caseros que venden por WhatsApp e Instagram.', 'Quien quiera su dinero del negocio y el personal en un solo lugar, pero separado.'], why: ['Hecha para el teléfono: se instala desde el navegador, sin tienda de apps, y funciona sin internet.', 'Ganancia real, no solo ventas: incluye costo del producto, gasolina, quien entrega y fondo del vehículo.', 'Quien entrega no instala nada: le llega un WhatsApp normal con mapa y horarios.', 'Tus datos se quedan en tu dispositivo. No necesitas cuenta para empezar.'], next: ['Cuenta en la nube y sincronización entre teléfonos.', 'Cuentas por cobrar y sugerencias de reposición.', 'Informe de cierre semanal.', 'Acceso para varios usuarios o equipos.'] };
   const tl = [['🟢', P('Verde: operación rentable con margen saludable.', 'Green: profitable with a healthy margin.')], ['🟡', P('Amarillo: margen reducido; revisa el precio.', 'Yellow: low margin; review the price.')], ['🔴', P('Rojo: operación con pérdidas.', 'Red: the operation loses money.')]];
   return `<div data-nt>
-  <div class="hero" style="text-align:center"><div class="g-logo">BC</div><b style="font-size:24px;margin:6px 0">BUSINESS CONTROL <span class="pro">PRO</span></b><small>${P('Tu negocio, bajo control.', 'Your business, under control.')}</small><div class="hint" style="color:#a8e6c9">v${APP_VERSION}</div></div>
+  <div class="hero" style="text-align:center"><div class="g-logo">DB</div><b style="font-size:24px;margin:6px 0">DropBook <span class="pro">PRO</span></b><small>${P('Órdenes, rutas y dinero en un solo lugar.', 'Orders, routes and money in one place.')}</small><div class="hint" style="color:#a8e6c9">v${APP_VERSION}</div></div>
   <div class="card"><h3>${P('El problema', 'The problem')}</h3><p class="gp">${pitch.prob}</p><h3 style="margin-top:14px">${P('La solución', 'The solution')}</h3><p class="gp">${pitch.sol}</p></div>
   <div class="card"><h3>${P('Para quién es', 'Who it is for')}</h3><ul class="gl">${pitch.who.map(x => `<li>${x}</li>`).join('')}</ul></div>
   <div class="card"><h3>${P('Por qué es distinta', 'Why it is different')}</h3><ul class="gl">${pitch.why.map(x => `<li>${x}</li>`).join('')}</ul></div>
   <div class="card"><h3>${P('Hacia dónde va', 'Where it is going')}</h3><ul class="gl">${pitch.next.map(x => `<li>${x}</li>`).join('')}</ul><p class="gp" style="font-size:12px;color:var(--mu)">${P('Hoy es una app de uso personal en desarrollo; las funciones de arriba son el plan, no promesas ya disponibles.', 'Today this is a personal-use app in development; the items above are the plan, not features already available.')}</p></div>
-  <div class="card"><h3>${P('¿Qué es?', 'What is it?')}</h3><p class="gp">${P('BUSINESS CONTROL es una app para pequeños negocios de compra y reventa. Registras cada venta en segundos y la app calcula el costo, los gastos, la ganancia y el margen. Te ayuda a decidir si te conviene aceptar una venta, cuánto cobrar y cuánto pagar por una entrega.', 'BUSINESS CONTROL is an app for small buy-and-resell businesses. You record each sale in seconds and the app calculates cost, expenses, profit and margin. It helps you decide whether a sale is worth it, how much to charge and how much to pay for a delivery.')}</p></div>
+  <div class="card"><h3>${P('¿Qué es?', 'What is it?')}</h3><p class="gp">${P('DropBook es una app para pequeños negocios de compra y reventa. Registras cada venta en segundos y la app calcula el costo, los gastos, la ganancia y el margen. Te ayuda a decidir si te conviene aceptar una venta, cuánto cobrar y cuánto pagar por una entrega.', 'DropBook is an app for small buy-and-resell businesses. You record each sale in seconds and the app calculates cost, expenses, profit and margin. It helps you decide whether a sale is worth it, how much to charge and how much to pay for a delivery.')}</p></div>
   <div class="card"><h3>${P('Qué puedes hacer', 'What you can do')}</h3><ul class="gl">${feats.map(x => `<li>${x}</li>`).join('')}</ul></div>
   <div class="card"><h3>${P('Empieza en 5 pasos', 'Get started in 5 steps')}</h3><ol class="gl">${steps.map(x => `<li>${x}</li>`).join('')}</ol></div>
   <div class="card"><h3>${P('El semáforo', 'The traffic light')}</h3>${tl.map(([i, t]) => `<div class="line"><span>${i}</span><span style="flex:1;margin-left:10px">${t}</span></div>`).join('')}</div>
@@ -1394,8 +1679,8 @@ function showSplash(done) {
   const el = $('#intro'); el.hidden = false; el.className = 'intro on';
   const msgs = [L('Iniciando…', 'Starting…'), L('Cargando tus datos…', 'Loading your data…'), L('Preparando tu panel…', 'Preparing your dashboard…')];
   el.innerHTML = `<div class="splash" data-nt><div class="sp-glow"></div>
-   <svg class="sp-logo" viewBox="0 0 120 120" aria-hidden="true"><circle class="sp-ring" cx="60" cy="60" r="54"/><circle class="sp-ring2" cx="60" cy="60" r="44"/><text class="sp-bc" x="60" y="75" text-anchor="middle">BC</text></svg>
-   <div class="sp-name">BUSINESS CONTROL</div><div class="sp-pro">PRO</div><div class="sp-tag">${L('Tu negocio, bajo control.', 'Your business, under control.')}</div>
+   <svg class="sp-logo" viewBox="0 0 120 120" aria-hidden="true"><circle class="sp-ring" cx="60" cy="60" r="54"/><circle class="sp-ring2" cx="60" cy="60" r="44"/><text class="sp-bc" x="60" y="75" text-anchor="middle">DB</text></svg>
+   <div class="sp-name">DropBook</div><div class="sp-pro">PRO</div><div class="sp-tag">${L('Órdenes, rutas y dinero en un solo lugar.', 'Orders, routes and money in one place.')}</div>
    <div class="sp-bar"><i></i></div><div class="sp-st" id="spst">${msgs[0]}</div><div class="sp-skip">${L('Toca para continuar', 'Tap to continue')}</div></div>`;
   let fin = false; const end = () => { if (fin) return; fin = true; el.classList.add('out'); setTimeout(() => { el.hidden = true; el.innerHTML = ''; el.className = 'intro'; done(); }, 450); };
   el.onclick = end;
@@ -1406,7 +1691,7 @@ const OB_ICONS = {
   bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>', light: '<rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
   truck: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.5 2.6 3.5 5.5"/>' };
 function obSlides() {
-  return [['bolt', L('Vende en 20 segundos', 'Sell in 20 seconds'), L('Elige producto, cantidad y precio. BUSINESS CONTROL calcula tu ganancia al instante.', 'Pick the product, quantity and price. BUSINESS CONTROL calculates your profit instantly.')],
+  return [['bolt', L('Órdenes, no solo ventas', 'Orders, not just sales'), L('Guarda el pedido; cuando lo entregues toca “Orden hecha” y DropBook crea el recibo y descuenta el stock.', 'Save the order; when you deliver it tap “Order done” and DropBook creates the receipt and takes the stock.')],
     ['light', L('Sabe si te conviene', 'Know if it pays off'), L('Un semáforo verde, amarillo o rojo en cada venta, con el precio mínimo que puedes aceptar.', 'A green, yellow or red light on every sale, with the minimum price you can accept.')],
     ['truck', L('Delivery sin dolores de cabeza', 'Delivery without headaches'), L('Sugiere cuánto pagar a quien entrega según la distancia, te recuerda la hora y le envías el pedido por WhatsApp.', 'It suggests how much to pay the driver based on distance, reminds you of the time and you send the order by WhatsApp.')],
     ['people', L('Conoce a tus clientes', 'Know your customers'), L('Historial, precios por cliente, zonas y seguimientos. Tu cartera siempre organizada.', 'History, per-customer prices, zones and follow-ups. Your portfolio always organized.')]];
@@ -1459,7 +1744,7 @@ document.addEventListener('click', async e => {
     case 'estdist': estimateDistance(); break;
     case 'routegm': { const d = readDraft(), u = routeUrl(d); if (!u) { toast(L('Pon la dirección o elige un cliente con ubicación', 'Enter the address or pick a customer with a location')); break; } window.open(u, '_blank'); break; }
     case 'ics': { const s = S.sales.find(x => x.id === id); if (s && s.when) addToCalendar(s); break; }
-    case 'sdone': { const s = S.sales.find(x => x.id === id); if (s) { s.done = true; save(); toast(L('Entrega marcada ✓', 'Marked as delivered ✓')); render(); } break; }
+    case 'sdone': { const s = S.sales.find(x => x.id === id); if (s && s.status === 'pending') { if (completeOrder(s.id)) { toast(L('Orden hecha ✓', 'Order done ✓')); render(); } break; } if (s) { s.done = true; save(); toast(L('Entrega marcada ✓', 'Marked as delivered ✓')); render(); } break; }
     case 'swhen': { const s = S.sales.find(x => x.id === id), v = $('#swh').value; if (!s) break; if (!v) { s.when = ''; s.done = false; save(); toast(L('Fecha quitada', 'Date removed')); render(); break; }
       s.when = new Date(v).toISOString(); s.alerted = ''; s.done = false; save(); toast(L('Recordatorio programado: ' + whenTxt(s.when), 'Reminder scheduled: ' + whenTxt(s.when))); checkReminders(); render(); break; }
     case 'setbase': navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { S.settings.baseLat = p.coords.latitude; S.settings.baseLng = p.coords.longitude; save(); toast(L('Punto de salida guardado', 'Starting point saved')); render(); }, () => toast(L('No se pudo obtener la ubicación', 'Could not get your location')), { enableHighAccuracy: true, timeout: 10000 }) : toast(L('Sin geolocalización', 'Geolocation not available')); break;
@@ -1517,12 +1802,14 @@ function countUps() {
 }
 
 /* =====================  MI DINERO (finanzas personales)  ===================== */
-const MCAT_OUT = [['🏠', 'Vivienda', 'Housing'], ['🛒', 'Comida', 'Food'], ['🚗', 'Transporte', 'Transport'], ['💡', 'Servicios', 'Utilities'], ['📱', 'Teléfono / internet', 'Phone / internet'], ['🩺', 'Salud', 'Health'], ['💳', 'Deudas / tarjetas', 'Debts / cards'], ['🎓', 'Educación', 'Education'], ['👨‍👩‍👧', 'Familia', 'Family'], ['🎉', 'Ocio', 'Leisure'], ['📦', 'Otros', 'Other']];
+const MCAT_OUT = [['🏠', 'Vivienda', 'Housing'], ['🛒', 'Comida', 'Food'], ['🚗', 'Transporte', 'Transport'], ['💡', 'Servicios', 'Utilities'], ['📱', 'Teléfono / internet', 'Phone / internet'], ['🩺', 'Salud', 'Health'], ['💳', 'Deudas / tarjetas', 'Debts / cards'], ['🎓', 'Educación', 'Education'], ['👨‍👩‍👧', 'Familia', 'Family'], ['👶', 'Child support', 'Child support'], ['📺', 'Suscripciones', 'Subscriptions'], ['🎉', 'Ocio', 'Leisure'], ['📦', 'Otros', 'Other']];
 const MCAT_IN = [['💼', 'Empleo / salario', 'Job / salary'], ['🛠', 'Trabajo aparte', 'Side work'], ['🎁', 'Regalo / ayuda', 'Gift / support'], ['💰', 'Otro ingreso', 'Other income']];
 const catName = (c, list) => { const x = list.find(a => a[1] === c); return x ? x[0] + ' ' + L(x[1], x[2]) : c; };
 const mkey = d => { d = d ? new Date(d) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 let MM = { m: mkey(), form: null };
-function pdata() { if (!S.personal) S.personal = { items: [], bills: [] }; return S.personal; }
+function pdata() { if (!S.personal) S.personal = { items: [], bills: [], incomes: [] }; if (!S.personal.incomes) S.personal.incomes = []; return S.personal; }
+const FQ = { weekly: { d: 7, m: 52 / 12 }, biweekly: { d: 14, m: 26 / 12 }, monthly: { m: 1 } };
+const fqTxt = f => f === 'weekly' ? L('cada semana', 'weekly') : f === 'biweekly' ? L('cada 2 semanas', 'every 2 weeks') : L('cada mes', 'monthly');
 const mLabel = k => { const [y, m] = k.split('-'); const t = new Date(+y, +m - 1, 1).toLocaleDateString(LOC(), { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 const mShift = (k, n) => { const [y, m] = k.split('-'); return mkey(new Date(+y, +m - 1 + n, 1)); };
 const todayIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
@@ -1533,14 +1820,14 @@ function monthStats(k) {
   const inc = r2(it.filter(x => x.type === 'in').reduce((t, x) => t + x.amount, 0));
   const out = r2(it.filter(x => x.type === 'out').reduce((t, x) => t + x.amount, 0));
   const by = {}; it.filter(x => x.type === 'out').forEach(x => by[x.cat] = r2((by[x.cat] || 0) + x.amount));
-  const biz = r2(S.sales.filter(s => mkey(s.date) === k).reduce((t, s) => t + (s.net || 0), 0));
+  const biz = r2(doneSales().filter(s => mkey(s.date) === k).reduce((t, s) => t + (s.net || 0), 0));
   return { it, inc, out, bal: r2(inc - out), by, biz };
 }
 /* biles: próxima fecha de vencimiento y estado del mes */
 function billDue(b, k) { const [y, m] = k.split('-'), last = new Date(+y, +m, 0).getDate(); return k + '-' + String(Math.min(b.day, last)).padStart(2, '0'); }
 const addDays = (iso, n) => { const d = dayOf(iso); d.setDate(d.getDate() + n); return isoDay(d); };
 function billState(b, k) {
-  if (b.freq === 'weekly') { const diff = Math.round((dayOf(b.next) - dayOf(todayIso())) / 86400000); return { s: diff < 0 ? 'late' : diff <= 3 ? 'soon' : 'ok', due: b.next, diff }; }
+  if (FQ[b.freq] && FQ[b.freq].d) { const diff = Math.round((dayOf(b.next) - dayOf(todayIso())) / 86400000); return { s: diff < 0 ? 'late' : diff <= 3 ? 'soon' : 'ok', due: b.next, diff }; }
   if (b.paid && b.paid[k]) return { s: 'paid', due: billDue(b, k) };
   const due = billDue(b, k), diff = Math.round((dayOf(due) - dayOf(todayIso())) / 86400000);
   return { s: diff < 0 ? 'late' : diff <= 3 ? 'soon' : 'ok', due, diff };
@@ -1552,14 +1839,18 @@ function billsDueSoon() {
 }
 const diffTxt = d => d < 0 ? L(`venció hace ${-d} d`, `overdue by ${-d} d`) : d === 0 ? L('vence hoy', 'due today') : d === 1 ? L('vence mañana', 'due tomorrow') : L(`vence en ${d} d`, `due in ${d} d`);
 
-function fixedMonthly() { return r2(pdata().bills.reduce((t, b) => t + (b.freq === 'weekly' ? b.amount * 52 / 12 : b.amount), 0)); }
+function fixedMonthly() { return r2(pdata().bills.reduce((t, b) => t + b.amount * (FQ[b.freq] || FQ.monthly).m, 0)); }
+function fixedIncomeMonthly() { return r2(pdata().incomes.reduce((t, b) => t + b.amount * (FQ[b.freq] || FQ.monthly).m, 0)); }
+function incomesDueSoon() { const k = mkey(), out = []; pdata().incomes.forEach(b => { const st = billState(b, k); if (st.s === 'late' || st.s === 'soon') out.push({ b, ...st }); }); return out.sort((a, b) => a.due.localeCompare(b.due)); }
 function moneyHome() {
   const k = mkey(), s = monthStats(k), due = billsDueSoon();
-  if (!pdata().items.length && !pdata().bills.length) return `<div class="card" data-nt><h3>${L('Mi dinero', 'My money')}</h3><p class="gp">${L('Anota tus gastos, ingresos aparte y biles para ver todo tu dinero en un solo lugar.', 'Track your expenses, side income and bills to see all your money in one place.')}</p><button class="btn alt" data-act="go" data-v="money">${L('Abrir Mi dinero', 'Open My money')}</button></div>`;
+  if (!pdata().items.length && !pdata().bills.length && !pdata().incomes.length) return `<div class="card" data-nt><h3>${L('Mi dinero', 'My money')}</h3><p class="gp">${L('Anota tus gastos, ingresos aparte y biles para ver todo tu dinero en un solo lugar.', 'Track your expenses, side income and bills to see all your money in one place.')}</p><button class="btn alt" data-act="go" data-v="money">${L('Abrir Mi dinero', 'Open My money')}</button></div>`;
   return `<div class="card" data-nt data-act="go" data-v="money" style="cursor:pointer"><h3>${L('Mi dinero', 'My money')} · ${mLabel(k)}</h3>
     <div class="line"><span>${L('Ingresos aparte', 'Other income')}</span><b>${money(s.inc)}</b></div>
     <div class="line"><span>${L('Gastos personales', 'Personal expenses')}</span><b>${money(s.out)}</b></div>
     <div class="line"><span>${L('Balance personal', 'Personal balance')}</span><b style="color:${s.bal < 0 ? 'var(--rd,#d64545)' : 'var(--g2)'}">${money(s.bal)}</b></div>
+    ${(() => { const X = fixedIncomeMonthly(), Y = fixedMonthly(), h = Math.max(0, r2(Y - X)); return Y > 0 ? `<div class="line"><span>${L('Tu negocio debe aportar al mes', 'Your business must contribute monthly')}</span><b>${money(h)}</b></div>` : ''; })()}
+    ${incomesDueSoon().slice(0, 2).map(d => `<div class="al"><span>🟢</span><span>${L('Te toca cobrar', 'Due to receive')}: ${esc(d.b.name)} · ${money(d.b.amount)} · ${diffTxt(d.diff)}</span></div>`).join('')}
     ${due.length ? due.slice(0, 3).map(d => `<div class="al"><span>${d.s === 'late' ? '🔴' : '🟡'}</span><span>${esc(d.b.name)} · ${money(d.b.amount)} · ${diffTxt(d.diff)}</span></div>`).join('') : ''}</div>`;
 }
 
@@ -1573,21 +1864,34 @@ function vMoney() {
   <div class="hero pro"><div style="display:flex;align-items:center;justify-content:space-between"><button class="btn alt sm" data-act="mmon" data-n="-1">‹</button><small>${mLabel(k)}</small><button class="btn alt sm" data-act="mmon" data-n="1">›</button></div>
     <small>${L('Balance personal del mes', 'Personal balance this month')}</small><b>${money(s.bal)}</b>
     <div style="display:flex;gap:18px;margin-top:6px"><div><small>${L('Ingresos', 'Income')}</small><br><b style="font-size:18px">${money(s.inc)}</b></div><div><small>${L('Gastos', 'Expenses')}</small><br><b style="font-size:18px">${money(s.out)}</b></div></div></div>
-  <div class="qa" style="grid-template-columns:repeat(3,1fr)"><button data-act="mform" data-t="in"><i>＋</i>${L('Ingreso', 'Income')}</button><button data-act="mform" data-t="out"><i>−</i>${L('Gasto', 'Expense')}</button><button data-act="mform" data-t="bill"><i>🧾</i>${L('Bil fijo', 'Bill')}</button></div>
+  <div class="qa"><button data-act="mform" data-t="in"><i>＋</i>${L('Ingreso', 'Income')}</button><button data-act="mform" data-t="out"><i>−</i>${L('Gasto', 'Expense')}</button><button data-act="mform" data-t="bill"><i>🧾</i>${L('Bil fijo', 'Bill')}</button><button data-act="mform" data-t="finc"><i>🔁</i>${L('Ingreso fijo', 'Fixed income')}</button></div>
   <div class="card"><h3>${L('Todo junto este mes', 'Everything together this month')}</h3>
     <div class="line"><span>${L('Ganancia neta del negocio', 'Business net profit')}</span><b>${money(s.biz)}</b></div>
     <div class="line"><span>${L('Balance personal', 'Personal balance')}</span><b>${money(s.bal)}</b></div>
     <div class="line"><span><b>${L('Total', 'Total')}</b></span><b>${money(all)}</b></div>
     <p class="gp" style="font-size:12px;color:var(--mu)">${L('Informativo: la ganancia del negocio y tu dinero personal siguen separados. Nada de esto cambia tus cuentas del negocio.', 'For information only: business profit and personal money stay separate. None of this changes your business figures.')}</p></div>
-  ${P.bills.length ? `<div class="card"><h3>${L('Mis gastos fijos', 'My fixed costs')}</h3>
-    <div class="line"><span>${L('Total al mes (semanales × 4.33)', 'Monthly total (weekly × 4.33)')}</span><b>${money(fixedMonthly())}</b></div>
-    <div class="line"><span>${L('Lo que ganaste este mes (negocio + ingresos aparte)', 'What you earned this month (business + other income)')}</span><b>${money(r2(s.biz + s.inc))}</b></div>
-    <div class="line"><span><b>${L('Cubres tus gastos fijos', 'Fixed costs covered')}</b></span><b style="color:${s.biz + s.inc >= fixedMonthly() ? 'var(--g2)' : '#d64545'}">${fixedMonthly() > 0 ? Math.min(999, Math.round((s.biz + s.inc) / fixedMonthly() * 100)) : 0}%</b></div>
-    <p class="gp" style="font-size:12px;color:var(--mu)">${L('Aproximado: no incluye la comida ni otros gastos variables. Usa “En qué gastas” para verlos.', 'Approximate: it does not include food or other variable costs. See “Where your money goes” for those.')}</p></div>` : ''}
+  ${(P.bills.length || P.incomes.length) ? (() => { const X = fixedIncomeMonthly(), Y = fixedMonthly(), extra = r2(s.it.filter(x => x.type === 'in' && !x.bill).reduce((t, x) => t + x.amount, 0)), avail = r2(X + extra + s.biz), res = r2(avail - Y), need = Math.max(0, r2(Y - X)), cov = need > 0 ? Math.min(100, Math.round(Math.max(0, s.biz) / need * 100)) : 100;
+    return `<div class="card"><h3>${L('Mi balance del mes', 'My month balance')}</h3>
+    <div class="line"><span>${L('Ingresos fijos (al mes)', 'Fixed income (monthly)')}</span><b>${money(X)}</b></div>
+    <div class="line"><span>${L('Otros ingresos este mes', 'Other income this month')}</span><b>${money(extra)}</b></div>
+    <div class="line"><span>${L('Ganancia neta del negocio este mes', 'Business net profit this month')}</span><b>${money(s.biz)}</b></div>
+    <div class="line tot"><span>${L('Disponible', 'Available')}</span><b>${money(avail)}</b></div>
+    <div class="line"><span>${L('Gastos fijos (al mes; semanales × 4.33)', 'Fixed costs (monthly; weekly × 4.33)')}</span><b>−${money(Y)}</b></div>
+    <div class="line tot"><span>${L('Resultado', 'Result')}</span><b style="color:${res < 0 ? '#d64545' : 'var(--g2)'}">${money(res)}</b></div>
+    ${need > 0 ? `<div class="hint" style="margin-top:10px"><b>${L('Tu negocio debe aportar al menos', 'Your business must contribute at least')} ${money(need)} ${L('al mes', 'a month')}</b> (≈ ${money(r2(need * 12 / 52))} ${L('por semana', 'per week')}) ${L('para cubrir tus gastos fijos con tus ingresos fijos.', 'to cover your fixed costs with your fixed income.')}</div>
+      <div style="height:10px;border-radius:6px;background:var(--g3);overflow:hidden;margin:8px 0 4px"><i style="display:block;height:100%;width:${cov}%;background:linear-gradient(90deg,#14684b,#d4af37)"></i></div>
+      <small style="color:var(--mu)">${cov >= 100 ? L('✅ Este mes ya lo cubriste con la ganancia del negocio.', '✅ You have already covered it this month with business profit.') : L(`Tu negocio lleva ${cov}% de ese mínimo; faltan ${money(r2(need - Math.max(0, s.biz)))}.`, `Your business is at ${cov}% of that minimum; ${money(r2(need - Math.max(0, s.biz)))} to go.`)}</small>` : `<div class="hint" style="margin-top:10px">${L('✅ Tus ingresos fijos ya cubren tus gastos fijos. Lo que gane el negocio es margen.', '✅ Your fixed income already covers your fixed costs. Whatever the business earns is margin.')}</div>`}
+    <p class="gp" style="font-size:12px;color:var(--mu)">${L('Aproximado: no incluye la comida ni otros gastos variables. Informativo: no cambia las cuentas del negocio.', 'Approximate: does not include food or other variable costs. For information only: it does not change business figures.')}</p></div>`; })() : ''}
+  ${P.incomes.length ? `<div class="card"><h3>${L('Ingresos fijos', 'Fixed income')}</h3>
+    ${P.incomes.map(b => ({ b, ...billState(b, k) })).sort((a, b) => a.due.localeCompare(b.due)).map(x => `<div class="line"><span style="flex:1">${x.s === 'paid' ? '✅' : x.s === 'late' ? '🟠' : x.s === 'soon' ? '🟢' : '⚪'} ${esc(x.b.name)}<br><small style="color:var(--mu)">${catName(x.b.cat, MCAT_IN)} · ${fqTxt(x.b.freq)} · ${FQ[x.b.freq] && FQ[x.b.freq].d ? L('próximo ', 'next ') + fdate(x.b.next + 'T12:00:00') : L('día ', 'day ') + x.b.day}${x.s !== 'paid' && (cur || (FQ[x.b.freq] && FQ[x.b.freq].d)) ? ' · ' + diffTxt(x.diff) : ''}</small></span><b>${money(x.b.amount)}</b>
+      ${x.s === 'paid' ? `<button class="btn alt sm" data-act="bunpay" data-kind="in" data-id="${x.b.id}">↩</button>` : `<button class="btn sm" data-act="bpay" data-kind="in" data-id="${x.b.id}">${L('Recibí', 'Got it')}</button>`}
+      <button class="btn alt sm" data-act="bdel" data-kind="in" data-id="${x.b.id}" aria-label="delete">🗑</button></div>`).join('')}</div>` : ''}
   <div class="card"><h3>${L('Biles y pagos fijos', 'Bills and fixed payments')}</h3>
-    ${bills.length ? bills.map(x => `<div class="line"><span style="flex:1">${x.s === 'paid' ? '✅' : x.s === 'late' ? '🔴' : x.s === 'soon' ? '🟡' : '⚪'} ${esc(x.b.name)}<br><small style="color:var(--mu)">${catName(x.b.cat, MCAT_OUT)} · ${x.b.freq === 'weekly' ? L('cada semana · próximo ', 'weekly · next ') + fdate(x.b.next + 'T12:00:00') : L('día ', 'day ') + x.b.day}${x.s !== 'paid' && (cur || x.b.freq === 'weekly') ? ' · ' + diffTxt(x.diff) : ''}</small></span><b>${money(x.b.amount)}</b>
+    ${bills.length ? bills.map(x => `<div class="line"><span style="flex:1">${x.s === 'paid' ? '✅' : x.s === 'late' ? '🔴' : x.s === 'soon' ? '🟡' : '⚪'} ${esc(x.b.name)}<br><small style="color:var(--mu)">${catName(x.b.cat, MCAT_OUT)} · ${fqTxt(x.b.freq)} · ${FQ[x.b.freq] && FQ[x.b.freq].d ? L('próximo ', 'next ') + fdate(x.b.next + 'T12:00:00') : L('día ', 'day ') + x.b.day}${x.s !== 'paid' && (cur || (FQ[x.b.freq] && FQ[x.b.freq].d)) ? ' · ' + diffTxt(x.diff) : ''}</small></span><b>${money(x.b.amount)}</b>
       ${x.s === 'paid' ? `<button class="btn alt sm" data-act="bunpay" data-id="${x.b.id}">↩</button>` : `<button class="btn sm" data-act="bpay" data-id="${x.b.id}">${L('Pagar', 'Pay')}</button>`}
       <button class="btn alt sm" data-act="bdel" data-id="${x.b.id}" aria-label="delete">🗑</button></div>`).join('') : `<p class="gp">${L('Aún no tienes biles. Añade renta, luz, internet, teléfono, tarjetas… y te aviso antes de que venzan.', 'No bills yet. Add rent, power, internet, phone, cards… and I will warn you before they are due.')}</p>`}</div>
+  ${(() => { const sb = P.bills.filter(b => b.cat === 'Suscripciones'); if (!sb.length) return ''; const tot = r2(sb.reduce((t, b) => t + b.amount * (FQ[b.freq] || FQ.monthly).m, 0));
+    return `<div class="card"><h3>📺 ${L('Suscripciones', 'Subscriptions')}</h3>${sb.map(b => `<div class="line"><span>${esc(b.name)}</span><b>${money(b.amount)}</b></div>`).join('')}<div class="line tot"><span>${L('Total al mes', 'Monthly total')}</span><b>${money(tot)}</b></div><div class="hint">${L('Al año', 'Per year')}: ${money(r2(tot * 12))}</div></div>`; })()}
   <div class="card"><h3>${L('En qué gastas', 'Where your money goes')}</h3>
     ${cats.length ? cats.map(([c, v]) => `<div style="margin:8px 0"><div class="line" style="border:0;padding:0"><span>${catName(c, MCAT_OUT)}</span><b>${money(v)} · ${Math.round(v / s.out * 100)}%</b></div><div style="height:8px;border-radius:5px;background:var(--g3);overflow:hidden"><i style="display:block;height:100%;width:${v / max * 100}%;background:linear-gradient(90deg,#14684b,#d4af37)"></i></div></div>`).join('') : `<p class="gp">${L('Sin gastos este mes.', 'No expenses this month.')}</p>`}</div>
   <div class="card"><h3>${L('Movimientos', 'Transactions')}</h3>
@@ -1595,15 +1899,20 @@ function vMoney() {
   ${s.it.length ? `<button class="btn alt" data-act="mcsv">${L('Exportar este mes (CSV)', 'Export this month (CSV)')}</button>` : ''}
   </div>`;
 }
+const TPL_BILL = [['🏠', 'Renta', 'Renta', 'Vivienda', 'Rent', 'monthly'], ['💡', 'Luz', 'Luz', 'Servicios', 'Power', 'monthly'], ['💧', 'Agua / gas', 'Agua / gas', 'Servicios', 'Water / gas', 'monthly'], ['🌐', 'Internet', 'Internet', 'Teléfono / internet', 'Internet', 'monthly'], ['📱', 'Teléfono', 'Teléfono', 'Teléfono / internet', 'Phone', 'monthly'], ['🚗', 'Alquiler del carro', 'Alquiler del carro', 'Transporte', 'Vehicle rental', 'weekly'], ['🛡', 'Seguro', 'Seguro', 'Transporte', 'Insurance', 'monthly'], ['💳', 'Tarjeta', 'Tarjeta', 'Deudas / tarjetas', 'Credit card', 'monthly'], ['🏦', 'Préstamo', 'Préstamo', 'Deudas / tarjetas', 'Loan', 'monthly'], ['👶', 'Child support', 'Child support', 'Child support', 'Child support', 'biweekly'], ['🛒', 'Comida (presupuesto)', 'Comida', 'Comida', 'Food (budget)', 'weekly'], ['⛽', 'Gasolina personal', 'Gasolina personal', 'Transporte', 'Personal fuel', 'weekly'], ['🎬', 'Netflix', 'Netflix', 'Suscripciones', 'Netflix', 'monthly'], ['🎧', 'Spotify', 'Spotify', 'Suscripciones', 'Spotify', 'monthly'], ['▶️', 'YouTube', 'YouTube', 'Suscripciones', 'YouTube', 'monthly'], ['☁️', 'iCloud / Apple', 'iCloud / Apple', 'Suscripciones', 'iCloud / Apple', 'monthly'], ['📦', 'Amazon Prime', 'Amazon Prime', 'Suscripciones', 'Amazon Prime', 'monthly'], ['🏋️', 'Gimnasio', 'Gimnasio', 'Salud', 'Gym', 'monthly']];
+const TPL_INC = [['💼', 'Salario', 'Salario', 'Empleo / salario', 'Salary', 'biweekly'], ['🛠', 'Trabajo aparte', 'Trabajo aparte', 'Trabajo aparte', 'Side work', 'weekly'], ['🎁', 'Ayuda / pensión', 'Ayuda / pensión', 'Regalo / ayuda', 'Support / pension', 'monthly'], ['🏘', 'Alquiler cobrado', 'Alquiler cobrado', 'Otro ingreso', 'Rent received', 'monthly']];
 function moneyForm() {
-  const t = MM.form, isBill = t === 'bill', list = t === 'in' ? MCAT_IN : MCAT_OUT;
-  return `<div data-nt><div class="card"><h3>${t === 'in' ? L('Nuevo ingreso', 'New income') : t === 'out' ? L('Nuevo gasto', 'New expense') : L('Nuevo bil fijo (mensual)', 'New monthly bill')}</h3>
+  const t = MM.form, rec = t === 'bill' || t === 'finc', list = (t === 'in' || t === 'finc') ? MCAT_IN : MCAT_OUT, tpl = t === 'bill' ? TPL_BILL : t === 'finc' ? TPL_INC : null;
+  return `<div data-nt><div class="card"><h3>${t === 'in' ? L('Nuevo ingreso', 'New income') : t === 'out' ? L('Nuevo gasto', 'New expense') : t === 'bill' ? L('Nuevo bil fijo', 'New fixed bill') : L('Nuevo ingreso fijo', 'New fixed income')}</h3>
+    ${tpl ? `<small style="color:var(--mu)">${L('Toca uno y solo pon el monto:', 'Tap one and just enter the amount:')}</small><div class="chips" style="margin:6px 0 10px">${tpl.map(x => `<button class="btn alt sm" data-act="mtpl" data-n="${esc(x[2])}" data-c="${esc(x[3])}" data-f="${x[5]}">${x[0]} ${L(x[1], x[4])}</button>`).join('')}</div>` : ''}
     <label>${L('Monto ($)', 'Amount ($)')}</label><input id="ma" inputmode="decimal" placeholder="0.00">
-    <label>${isBill ? L('Nombre (ej. Renta, Luz, Internet)', 'Name (e.g. Rent, Power, Internet)') : L('Descripción (opcional)', 'Description (optional)')}</label><input id="md" placeholder="${isBill ? L('Renta', 'Rent') : ''}">
+    <label>${rec ? L('Nombre', 'Name') : L('Descripción (opcional)', 'Description (optional)')}</label><input id="md" placeholder="${rec ? L('ej. Renta', 'e.g. Rent') : ''}">
     <label>${L('Categoría', 'Category')}</label><select id="mc">${list.map(c => `<option value="${c[1]}">${c[0]} ${L(c[1], c[2])}</option>`).join('')}</select>
-    ${isBill ? `<label>${L('¿Cada cuánto se paga?', 'How often is it paid?')}</label><select id="mfq"><option value="monthly">${L('Cada mes (renta, luz, internet…)', 'Every month (rent, power, internet…)')}</option><option value="weekly">${L('Cada semana (ej. alquiler del carro)', 'Every week (e.g. vehicle rental)')}</option></select>
-      <div id="mfm"><label>${L('Día del mes en que vence (1-31)', 'Day of the month it is due (1-31)')}</label><input id="mday" inputmode="numeric" placeholder="1"></div>
-      <div id="mfw" hidden><label>${L('Fecha del próximo pago', 'Next payment date')}</label><input id="mnext" type="date" value="${todayIso()}"></div>` : `<label>${L('Fecha', 'Date')}</label><input id="mdt" type="date" value="${todayIso()}">`}
+    ${rec ? `<label>${L('¿Cada cuánto?', 'How often?')}</label><select id="mfq"><option value="monthly">${L('Cada mes', 'Every month')}</option><option value="biweekly">${L('Cada 2 semanas', 'Every 2 weeks')}</option><option value="weekly">${L('Cada semana', 'Every week')}</option></select>
+      <div id="mfm"><label>${L('Día del mes (1-31)', 'Day of the month (1-31)')}</label><input id="mday" inputmode="numeric" placeholder="1">
+        <label>${t === 'bill' ? L('¿Ya lo pagaste este mes?', 'Did you already pay it this month?') : L('¿Ya lo recibiste este mes?', 'Did you already receive it this month?')}</label><select id="mpd"><option value="no">${L('No todavía', 'Not yet')}</option><option value="yes">${t === 'bill' ? L('Sí, ya lo pagué', 'Yes, already paid') : L('Sí, ya lo recibí', 'Yes, already received')}</option></select></div>
+      <div id="mfw" hidden><label>${L('Fecha del próximo pago o cobro', 'Date of the next payment or deposit')}</label><input id="mnext" type="date" value="${todayIso()}">
+        <label>${t === 'bill' ? L('Último pago (opcional: si ya pagaste)', 'Last payment (optional: if you already paid)') : L('Último cobro (opcional)', 'Last deposit (optional)')}</label><input id="mlast" type="date"></div>` : `<label>${L('Fecha', 'Date')}</label><input id="mdt" type="date" value="${todayIso()}">`}
     <button class="btn gold" data-act="msave">${L('Guardar', 'Save')}</button><button class="btn alt" data-act="mcancel">${L('Cancelar', 'Cancel')}</button></div></div>`;
 }
 function moneyCsv() {
@@ -1612,27 +1921,36 @@ function moneyCsv() {
   const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'mi-dinero-' + MM.m + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
-document.addEventListener('change', e => { if (e.target.id === 'mfq') { $('#mfm').hidden = e.target.value === 'weekly'; $('#mfw').hidden = e.target.value !== 'weekly'; } });
+document.addEventListener('change', e => { if (e.target.id === 'mfq') { $('#mfm').hidden = e.target.value !== 'monthly'; $('#mfw').hidden = e.target.value === 'monthly'; } });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act, id = +el.dataset.id, P = pdata();
   switch (a) {
     case 'mmon': MM.m = mShift(MM.m, +el.dataset.n); render(); break;
     case 'mform': MM.form = el.dataset.t; render(); break;
     case 'mcancel': MM.form = null; render(); break;
+    case 'mtpl': { $('#md').value = el.dataset.n; $('#mc').value = el.dataset.c; $('#mfq').value = el.dataset.f; $('#mfq').dispatchEvent(new Event('change', { bubbles: true })); $('#ma').focus(); break; }
     case 'msave': {
       const amt = num($('#ma').value); if (!(amt > 0)) return toast(L('Escribe un monto mayor que 0.', 'Enter an amount greater than 0.'));
       const t = MM.form, desc = $('#md').value.trim(), cat = $('#mc').value;
-      if (t === 'bill') {
-        const fq = $('#mfq').value; if (!desc) return toast(L('Ponle un nombre al bil.', 'Give the bill a name.'));
-        if (fq === 'weekly') { const nx = $('#mnext').value; if (!nx) return toast(L('Elige la fecha del próximo pago.', 'Pick the next payment date.')); P.bills.push({ id: Date.now(), name: desc, amount: amt, freq: 'weekly', next: nx, cat, paid: {} }); }
-        else { const day = Math.round(num($('#mday').value)); if (day < 1 || day > 31) return toast(L('El día debe estar entre 1 y 31.', 'The day must be between 1 and 31.')); P.bills.push({ id: Date.now(), name: desc, amount: amt, freq: 'monthly', day, cat, paid: {} }); }
+      if (t === 'bill' || t === 'finc') {
+        const fq = $('#mfq').value, list = t === 'bill' ? P.bills : P.incomes; if (!desc) return toast(L('Ponle un nombre.', 'Give it a name.'));
+        const typ = t === 'bill' ? 'out' : 'in', bid = Date.now();
+        if (FQ[fq].d) { let nx = $('#mnext').value; const last = $('#mlast').value; if (!nx && !last) return toast(L('Elige la fecha del próximo pago.', 'Pick the next payment date.'));
+          if (last) { nx = addDays(last, FQ[fq].d); P.items.push({ id: bid + 1, type: typ, amount: amt, desc, cat, date: last, bill: bid }); }
+          list.push({ id: bid, name: desc, amount: amt, freq: fq, next: nx, cat, paid: {} }); }
+        else { const day = Math.round(num($('#mday').value)); if (day < 1 || day > 31) return toast(L('El día debe estar entre 1 y 31.', 'The day must be between 1 and 31.'));
+          const rec = { id: bid, name: desc, amount: amt, freq: 'monthly', day, cat, paid: {} };
+          if ($('#mpd').value === 'yes') { const k = mkey(), due = billDue(rec, k), when = due > todayIso() ? todayIso() : due; P.items.push({ id: bid + 1, type: typ, amount: amt, desc, cat, date: when, bill: bid }); rec.paid[k] = bid + 1; }
+          list.push(rec); }
       } else { const dt = $('#mdt').value || todayIso(); P.items.push({ id: Date.now(), type: t, amount: amt, desc, cat, date: dt }); MM.m = dt.slice(0, 7); }
       MM.form = null; save(); render(); toast(L('Guardado', 'Saved')); checkBills(); break;
     }
-    case 'bpay': { const b = P.bills.find(x => x.id === id); if (!b) break; if (b.freq === 'weekly') { P.items.push({ id: Date.now(), type: 'out', amount: b.amount, desc: b.name, cat: b.cat, date: todayIso(), bill: b.id }); b.next = addDays(b.next, 7); MM.m = mkey(); save(); render(); toast(L('Pago registrado; próximo en 7 días', 'Payment recorded; next one in 7 days')); break; } const k = MM.m, itId = Date.now(); b.paid = b.paid || {}; b.paid[k] = itId; P.items.push({ id: itId, type: 'out', amount: b.amount, desc: b.name, cat: b.cat, date: (k === mkey() ? todayIso() : billDue(b, k)), bill: b.id }); save(); render(); toast(L('Pago registrado como gasto', 'Payment recorded as expense')); break; }
-    case 'bunpay': { const b = P.bills.find(x => x.id === id); if (!b) break; const itId = b.paid && b.paid[MM.m]; P.items = P.items.filter(x => x.id !== itId); delete b.paid[MM.m]; save(); render(); break; }
-    case 'bdel': if (confirm(L('¿Borrar este bil? Los pagos ya registrados se conservan.', 'Delete this bill? Payments already recorded are kept.'))) { P.bills = P.bills.filter(x => x.id !== id); save(); render(); } break;
-    case 'mdel': if (confirm(L('¿Borrar este movimiento?', 'Delete this transaction?'))) { const it = P.items.find(x => x.id === id); if (it && it.bill) { const b = P.bills.find(x => x.id === it.bill); if (b && b.freq === 'weekly') b.next = addDays(b.next, -7); if (b && b.paid) Object.keys(b.paid).forEach(k => { if (b.paid[k] === id) delete b.paid[k]; }); } P.items = P.items.filter(x => x.id !== id); save(); render(); } break;
+    case 'bpay': { const kind = el.dataset.kind === 'in' ? 'in' : 'out', list = kind === 'in' ? P.incomes : P.bills, b = list.find(x => x.id === id); if (!b) break;
+      if (FQ[b.freq] && FQ[b.freq].d) { P.items.push({ id: Date.now(), type: kind, amount: b.amount, desc: b.name, cat: b.cat, date: todayIso(), bill: b.id }); b.next = addDays(b.next, FQ[b.freq].d); MM.m = mkey(); save(); render(); toast(kind === 'in' ? L('Ingreso registrado', 'Income recorded') : L('Pago registrado', 'Payment recorded')); break; }
+      const k = MM.m, itId = Date.now(); b.paid = b.paid || {}; b.paid[k] = itId; P.items.push({ id: itId, type: kind, amount: b.amount, desc: b.name, cat: b.cat, date: (k === mkey() ? todayIso() : billDue(b, k)), bill: b.id }); save(); render(); toast(kind === 'in' ? L('Ingreso registrado', 'Income recorded') : L('Pago registrado como gasto', 'Payment recorded as expense')); break; }
+    case 'bunpay': { const list = el.dataset.kind === 'in' ? P.incomes : P.bills, b = list.find(x => x.id === id); if (!b) break; const itId = b.paid && b.paid[MM.m]; P.items = P.items.filter(x => x.id !== itId); delete b.paid[MM.m]; save(); render(); break; }
+    case 'bdel': { const kind = el.dataset.kind === 'in' ? 'in' : 'out'; if (confirm(L('¿Borrar esto? Los movimientos ya registrados se conservan.', 'Delete this? Transactions already recorded are kept.'))) { if (kind === 'in') P.incomes = P.incomes.filter(x => x.id !== id); else P.bills = P.bills.filter(x => x.id !== id); save(); render(); } break; }
+    case 'mdel': if (confirm(L('¿Borrar este movimiento?', 'Delete this transaction?'))) { const it = P.items.find(x => x.id === id); if (it && it.bill) { const b = [...P.bills, ...P.incomes].find(x => x.id === it.bill); if (b && FQ[b.freq] && FQ[b.freq].d) b.next = addDays(b.next, -FQ[b.freq].d); if (b && b.paid) Object.keys(b.paid).forEach(k => { if (b.paid[k] === id) delete b.paid[k]; }); } P.items = P.items.filter(x => x.id !== id); save(); render(); } break;
     case 'mcsv': moneyCsv(); break;
   }
 });
@@ -1651,9 +1969,9 @@ setTimeout(() => { try { checkBills(); } catch (e) {} }, 1500);
 /* =====================  RUTA DEL DÍA (varias entregas en un solo mensaje)  ===================== */
 let RT = { date: '' };
 const isoDay = d => { d = new Date(d); const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
-const dayList = date => S.sales.filter(s => s.when && !s.done && isoDay(s.when) === date).sort((a, b) => a.when.localeCompare(b.when));
+const dayList = date => S.sales.filter(s => s.when && isOpen(s) && isoDay(s.when) === date).sort((a, b) => a.when.localeCompare(b.when));
 function defaultRouteDate() {
-  const up = S.sales.filter(s => s.when && !s.done).sort((a, b) => a.when.localeCompare(b.when));
+  const up = S.sales.filter(s => s.when && isOpen(s)).sort((a, b) => a.when.localeCompare(b.when));
   const now = new Date(), tom = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   if (now.getHours() >= 18) { const t = isoDay(tom); if (dayList(t).length) return t; }
   const f = up.find(s => Date.parse(s.when) >= Date.now() - 3600000) || up[0];
@@ -1705,12 +2023,12 @@ document.addEventListener('click', async e => {
   }
 });
 
-/* BUSINESS CONTROL — PWA local-first. Datos en este dispositivo (localStorage). */
+/* DropBook — PWA local-first. Datos en este dispositivo (localStorage). */
 'use strict';
 const KEY = 'bc_v1';
 const DEF = {
   settings: { greenMin: 20, redBelow: 0, vehicleWeekly: 220, fundPickup: 2, fundDelivery: 5, driverPay: 10, gas: 5, other: 0, reinvestPct: 50, initialCash: 0, pinHash: '', driverPhone: '', lang: 'es', driverBase: 4, driverPerKm: 0.5, driverPerHour: 6, fuelPerKm: 0.15, avgSpeed: 35, remindMin: 60, lowStock: 3, baseLat: null, baseLng: null, baseAddress: '', profile: { name: '', biz: '', done: false },
-    zones: ['Toronto', 'Scarborough', 'Pickering', 'Markham', 'Mississauga', 'Otras zonas'],
+    zones: GTA_ZONES.slice(),
     kinds: ['Cliente final', 'Revendedor', 'Mayorista', 'Distribuidor'],
     priceTypes: ['Cliente final', 'Revendedor', 'Mayorista', 'Precio especial negociado'],
     newDays: 14, inactiveDays: 45, freqMin: 3 },
@@ -1763,7 +2081,7 @@ const prod = id => S.products.find(p => p.id === id);
 
 /* ---------- Navegación ---------- */
 let view = 'home', draft = null, hist = { tab: 'sales', from: '', to: '', pid: '' }, sub = null;
-const TITLES = { guide: 'Guía', money: 'Mi dinero', route: 'Ruta del día', home: 'Resumen', sale: 'Nueva venta', clients: 'Clientes', products: 'Productos', fund: 'Fondo del vehículo', history: 'Historial', settings: 'Ajustes' };
+const TITLES = { guide: 'Guía', money: 'Mi dinero', route: 'Ruta del día', home: 'Resumen', sale: 'Nueva orden', clients: 'Clientes', products: 'Productos', fund: 'Fondo del vehículo', history: 'Historial', settings: 'Ajustes' };
 function go(v, s) { view = v; sub = s || null; if (v === 'sale' && !s) { if (window._keepDraft) window._keepDraft = false; else draft = null; } else if (v !== 'clients') window._keepDraft = false; render(); window.scrollTo(0, 0); }
 function render() {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
@@ -1774,9 +2092,9 @@ function render() {
 }
 
 /* ---------- Inicio ---------- */
-function sumSales(from) { return S.sales.filter(s => new Date(s.date) >= from); }
+function sumSales(from) { return doneSales().filter(s => new Date(s.date) >= from); }
 function totals() {
-  const sl = S.sales, sum = (a, k) => r2(a.reduce((t, x) => t + (x[k] || 0), 0));
+  const sl = doneSales(), sum = (a, k) => r2(a.reduce((t, x) => t + (x[k] || 0), 0));
   const purchases = sum(S.purchases, 'total');
   const gross = sum(sl, 'gross'), rev = sum(sl, 'rev');
   const exp = r2(sum(sl, 'gas') + sum(sl, 'driver') + sum(sl, 'other'));
@@ -1798,14 +2116,14 @@ function vHome() {
   const greet = hr < 12 ? L('Buenos días', 'Good morning') : hr < 19 ? L('Buenas tardes', 'Good afternoon') : L('Buenas noches', 'Good evening');
   const goal = Math.max(0, Math.min(100, T.fundBal / st.vehicleWeekly * 100 || 0)), circ = 2 * Math.PI * 34;
   const days = [...Array(7)].map((_, i) => { const x = todayStart(); x.setDate(x.getDate() - (6 - i)); return x; });
-  const nets = days.map(x => S.sales.filter(s => dkey(s.date) === dkey(x)).reduce((t, s) => t + s.net, 0));
+  const nets = days.map(x => doneSales().filter(s => dkey(s.date) === dkey(x)).reduce((t, s) => t + s.net, 0));
   const mx = Math.max(1, ...nets.map(Math.abs)), pts = nets.map((v, i) => `${8 + i * 50.7},${46 - (v / mx) * 34}`).join(' ');
   const al = [];
   S.products.filter(p => p.stock <= (st.lowStock || 0)).forEach(p => al.push([p.stock <= 0 ? '⛔' : '⚠️', p.stock <= 0 ? L('Sin stock: ' + p.name, 'Out of stock: ' + p.name) : L(`Stock bajo: ${p.name} (${p.stock})`, `Low stock: ${p.name} (${p.stock})`), 'products']));
   const due = (typeof cFollow === 'function' ? cFollow() : []).filter(x => x.i.follow <= cToday()).length;
   if (due) al.push(['📞', L(`${due} seguimiento(s) pendiente(s)`, `${due} follow-up(s) due`), 'clients']);
   upcomingDeliveries().filter(x => Date.parse(x.when) - Date.now() < 86400000).slice(0, 2).forEach(x => al.push(['🚚', L(`Entrega ${untilTxt(x.when)}: ${x.customer || x.name}`, `Delivery ${untilTxt(x.when)}: ${x.customer || x.name}`), 'sale:' + x.id]));
-  const byP = {}; S.sales.forEach(x => { byP[x.name] = (byP[x.name] || 0) + x.net; });
+  const byP = {}; doneSales().forEach(x => { byP[x.name] = (byP[x.name] || 0) + x.net; });
   const star = Object.entries(byP).sort((a, b) => b[1] - a[1])[0];
   const cs = typeof custStats === 'function' ? custStats() : new Map();
   const best = S.customers.map(c => ({ c, t: cs.get(c.id) })).filter(x => x.t && x.t.spent > 0).sort((a, b) => b.t.spent - a.t.spent)[0];
@@ -1819,7 +2137,7 @@ function vHome() {
     <button data-act="go" data-v="sale"><i>＋</i>${L('Venta', 'Sale')}</button><button data-act="cnew"><i>☺</i>${L('Cliente', 'Customer')}</button>
     <button data-act="pnew"><i>▣</i>${L('Producto', 'Product')}</button><button data-act="cimp"><i>📲</i>${L('Contactos', 'Contacts')}</button></div>
   ${al.length ? `<div class="card" data-nt><h3>${L('Avisos', 'Alerts')}</h3>${al.map(([ic, tx, to]) => `<div class="al" data-act="${to.startsWith('sale:') ? 'sopen' : 'go'}" ${to.startsWith('sale:') ? `data-id="${to.slice(5)}"` : `data-v="${to}"`}><span>${ic}</span><span>${esc(tx)}</span><em>›</em></div>`).join('')}</div>` : ''}
-  ${homeDeliveries()}
+  ${pendingCard() || homeDeliveries()}
   <div class="grid mb" data-nt>
     <div class="kpi"><small>${L('Ventas semana', 'Sales this week')}</small><b>${money(rv(w))}</b></div>
     <div class="kpi"><small>${L('Ventas mes', 'Sales this month')}</small><b>${money(rv(m))}</b></div>
@@ -1841,7 +2159,7 @@ function vHome() {
 function chart7() {
   const days = [];
   for (let i = 6; i >= 0; i--) { const d = todayStart(); d.setDate(d.getDate() - i); days.push(d); }
-  const data = days.map(d => { const k = dkey(d); const a = S.sales.filter(s => dkey(s.date) === k); return { l: (S.settings.lang === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'L', 'M', 'X', 'J', 'V', 'S'])[d.getDay()], rev: a.reduce((t, s) => t + s.rev, 0), net: a.reduce((t, s) => t + s.net, 0) }; });
+  const data = days.map(d => { const k = dkey(d); const a = doneSales().filter(s => dkey(s.date) === k); return { l: (S.settings.lang === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'L', 'M', 'X', 'J', 'V', 'S'])[d.getDay()], rev: a.reduce((t, s) => t + s.rev, 0), net: a.reduce((t, s) => t + s.net, 0) }; });
   const max = Math.max(1, ...data.map(x => x.rev));
   const bars = data.map((x, i) => { const h = x.rev / max * 80, hn = Math.max(0, x.net) / max * 80, X = 8 + i * 44;
     return `<rect x="${X}" y="${90 - h}" width="30" height="${h}" rx="4" fill="#bfe8d3"/><rect x="${X}" y="${90 - hn}" width="30" height="${hn}" rx="4" fill="#14684b"/><text x="${X + 15}" y="104" text-anchor="middle">${x.l}</text>`; }).join('');
@@ -1895,27 +2213,29 @@ function vSale() {
    <div class="row" style="margin-top:8px"><input id="npq" inputmode="decimal" placeholder="Cantidad comprada" value="${esc(d.np?.qty)}" oninput="updateCalc()"><input id="npt" inputmode="decimal" placeholder="Total pagado $" value="${esc(d.np?.total)}" oninput="updateCalc()"></div>
    <div class="hint">Se guarda en tu catálogo y registra la compra. El costo por unidad se calcula solo.</div></div>
   <div class="row"><div><label>Cantidad</label><input id="sq" inputmode="decimal" value="${d.qty}" oninput="updateCalc()"></div>
-  <div><label>Precio total de venta</label><input id="st" inputmode="decimal" value="${d.total}" placeholder="0.00" oninput="updateCalc()"></div></div>
+  <div><label>Precio total de venta</label><input id="st" inputmode="decimal" value="${d.total}" placeholder="0.00" oninput="totEdit()"></div></div>
   <div class="hint" id="sh"></div>
   <div class="seg"><button class="${d.type === 'pickup' ? 'on' : ''}" data-act="stype" data-t="pickup">Pickup</button><button class="${d.type === 'delivery' ? 'on' : ''}" data-act="stype" data-t="delivery">Delivery</button></div>
   <div id="dv" ${d.type === 'delivery' ? '' : 'hidden'}>
     <label>Nombre del cliente</label><input id="dc" value="${esc(d.customer)}">
     <label data-nt>${L('Salida: dónde estás (vacío = mi ubicación)', 'From: where you are (empty = my location)')}</label><input id="dor" value="${esc(d.origin ?? st.baseAddress)}" placeholder="${L('Calle, ciudad', 'Street, city')}" oninput="updateCalc()">
-    <label>Dirección de entrega</label><input id="da" value="${esc(d.address)}">
+    <label>Dirección de entrega</label><input id="da" value="${esc(d.address)}" autocomplete="off" placeholder="${L('Ej. 2919 … (te sugiero direcciones)', 'e.g. 2919 … (I suggest addresses)')}"><div id="asg" class="asg" hidden></div><div id="zchip" class="zchip" data-nt>${zoneChipHtml(d.address)}</div>
     <label>Ubicación o enlace de navegación</label><input id="dn" value="${esc(d.nav)}" placeholder="https://maps.apple.com/...">
     <button class="btn alt sm" data-act="loc">📍 Usar mi ubicación actual</button>
-    <div class="row"><div><label data-nt>${L('Distancia ida (km)', 'One-way distance (km)')}</label><input id="dkm" inputmode="decimal" value="${d.km ?? ''}" oninput="updateCalc()"></div><div><label data-nt>${L('Fecha y hora de entrega', 'Delivery date & time')}</label><input id="dwh" type="datetime-local" value="${d.when ?? ''}" oninput="updateCalc()"></div></div>
+    <div class="row"><div><label data-nt>${L('Distancia ida (km)', 'One-way distance (km)')}</label><input id="dkm" inputmode="decimal" value="${d.km ?? ''}" data-auto="${d.kmAuto ? 1 : 0}" oninput="draft.kmAuto=false;this.dataset.auto=0;updateCalc()"></div><div><label data-nt>${L('Fecha y hora de entrega', 'Delivery date & time')}</label><input id="dwh" type="datetime-local" value="${d.when ?? ''}" oninput="updateCalc()"></div></div>
+    <div class="chips" data-nt><button class="btn alt sm" data-act="wchip" data-k="h1">${L('En 1 hora', 'In 1 hour')}</button><button class="btn alt sm" data-act="wchip" data-k="t9" data-h="9">${L('Mañana 9:00', 'Tomorrow 9:00')}</button><button class="btn alt sm" data-act="wchip" data-k="t14" data-h="14">${L('Mañana 2:00 pm', 'Tomorrow 2:00 pm')}</button></div>
     <div class="row"><button class="btn sm" data-act="estdist" data-nt>🧭 ${L('Calcular ruta y costo', 'Calculate route & cost')}</button><button class="btn alt sm" data-act="routegm" data-nt>🗺 ${L('Ver ruta en Maps', 'Route in Maps')}</button></div>
     <div class="row"><div><label>Tiempo de ida (min)</label><input id="dti" inputmode="numeric" value="${d.tin ?? ''}" oninput="updateCalc()"></div><div><label>Tiempo de regreso (min)</label><input id="dtr" inputmode="numeric" value="${d.tout ?? ''}" oninput="updateCalc()"></div></div>
     <div class="row"><div><label>Gasolina</label><input id="dg" inputmode="decimal" value="${d.gas ?? st.gas}" oninput="drvEdit('gas')"></div><div><label>Pago conductora</label><input id="dd" inputmode="decimal" value="${d.driver ?? st.driverPay}" oninput="drvEdit('driver')"></div></div>
     <div id="drvh" data-nt></div>
     <label>Instrucciones especiales</label><textarea id="di">${esc(d.notes)}</textarea>
+    <label data-nt>${L('WhatsApp de quien entrega', 'Driver WhatsApp')}</label><input id="dwa" inputmode="tel" placeholder="416 555 1234" value="${esc(st.driverPhone)}">
   </div>
   <div class="row"><div><label>Otros gastos</label><input id="so" inputmode="decimal" value="${d.other ?? st.other}" oninput="updateCalc()"></div>
   <div><label>Aporte al fondo</label><input id="sf" inputmode="decimal" value="${d.fund ?? (d.type === 'delivery' ? st.fundDelivery : st.fundPickup)}" oninput="updateCalc()"></div></div>
   </div>
   <div id="calc"></div>
-  <button class="btn" data-act="ssave">Guardar venta</button>`;
+  ${d.type === 'delivery' ? `<button class="btn wa" data-act="ssend" data-nt>${L('GUARDAR Y PREPARAR ENVÍO', 'SAVE AND PREPARE TO SEND')}</button><button class="btn alt" data-act="ssave" data-nt>${L('Guardar orden', 'Save order')}</button>` : `<button class="btn" data-act="ssave" data-nt>${L('Guardar orden', 'Save order')}</button><button class="btn gold" data-act="sdonenow" data-nt>✅ ${L('Hecha ahora (cobrar)', 'Done now (charge)')}</button>`}`;
 }
 function readDraft() {
   const g = id => $('#' + id)?.value ?? '';
@@ -1926,14 +2246,15 @@ function readDraft() {
   crmRead(draft);
   return draft;
 }
-window.onProd = () => { if ($('#npf')) $('#npf').hidden = $('#sp').value !== '__newp'; updateCalc(); };
+window.onProd = () => { draft.totEdited = false; if ($('#npf')) $('#npf').hidden = $('#sp').value !== '__newp'; updateCalc(); };
 window.updateCalc = () => {
   if (!$('#calc')) return;
   const d = readDraft(), p = getProd(d); if (!p) return;
+  if (!d.totEdited && d.qty > 0) { const sg = cSuggest(cCust(d.cid), p), unit = (sg && sg.v) || p.price; if (unit > 0 && $('#st') && document.activeElement !== $('#st')) { $('#st').value = String(r2(unit * d.qty)); d.total = $('#st').value; } }
   crmInfo(d, p);
   applyDriverSuggest(d);
   const qty = d.qty, total = num(d.total), st = S.settings, del = d.type === 'delivery';
-  $('#sh').textContent = d.pid === '__newp' ? `Costo ${money(p.unitCost)}/${unitName(p)} (calculado de tu compra)` : `Costo ${money(p.unitCost)}/${unitName(p)} · precio habitual ${money(p.price)} · stock ${p.stock} ${plU(unitName(p), p.stock)}` + (qty > p.stock ? ' ⚠ cantidad mayor al stock' : '');
+  $('#sh').textContent = d.pid === '__newp' ? `Costo ${money(p.unitCost)}/${unitName(p)} (calculado de tu compra)` : `Costo ${money(p.unitCost)}/${unitName(p)} · precio habitual ${money(p.price)} · stock ${p.stock} ${plU(unitName(p), p.stock)}` + (reservedQty(p.id) ? ` · reservado en órdenes: ${reservedQty(p.id)}` : '') + (qty > r2(p.stock - reservedQty(p.id)) ? ' ⚠ cantidad mayor a lo disponible' : '');
   const o = { gas: del ? num(d.gas) : 0, driver: del ? num(d.driver) : 0, other: num(d.other), fund: num(d.fund) };
   const c = calc(p.unitCost, qty, total, o);
   const cost = c.cogs + c.gas + c.driver + c.other + c.fund;
@@ -1969,14 +2290,15 @@ window.updateCalc = () => {
 };
 window.tgCalc = () => { $('#tgo').textContent = money(r2((window._tgBase || 0) + num($('#tg').value))); };
 
-function saleSave() {
+function saleSave(send, doneNow) {
   const d = readDraft(), total = num(d.total), del = d.type === 'delivery';
   let p = getProd(d);
   if (!p) return toast('Elige un producto');
   if (d.pid === '__newp') { const np = d.np || {}; if (!(np.name || '').trim()) return toast('Falta el nombre del producto'); if (!(num(np.qty) > 0) || !(num(np.total) >= 0)) return toast('Indica cantidad comprada y total pagado'); }
   if (!(d.qty > 0)) return toast('Cantidad inválida');
   if (!(total > 0)) return toast('Introduce el precio de venta');
-  if (d.qty > p.stock && !confirm(`Solo hay ${p.stock} en stock. ¿Registrar de todos modos?`)) return;
+  const avail = r2(p.stock - reservedQty(p.id) + (d.editId ? (S.sales.find(x => x.id === d.editId)?.qty || 0) : 0));
+  if (d.qty > avail && d.pid !== '__newp' && !confirm(`Disponible: ${avail} (stock ${p.stock}, ya reservado en otras órdenes ${reservedQty(p.id)}). ¿Guardar de todos modos?`)) return;
   const cid = crmResolveCustomer(d); if (cid === false) return;
   if (d.pid === '__newp') { const np = d.np, q = num(np.qty), t = num(np.total);
     p = { id: uid(), name: np.name.trim(), supplier: '', unit: (np.unit || '').trim() || 'unidad', price: r2(total / d.qty), tiers: {}, notes: '', qtyBought: q, totalCost: t, unitCost: t / q, stock: q };
@@ -1986,21 +2308,29 @@ function saleSave() {
   const s = { id: uid(), date: new Date().toISOString(), cid, pid: p.id, name: p.name, qty: d.qty, unitCost: p.unitCost, type: d.type, ...c,
     customer: del ? d.customer : '', address: del ? d.address : '', nav: del ? d.nav : '', tin: del ? num(d.tin) : 0, tout: del ? num(d.tout) : 0, notes: del ? d.notes : '',
     km: del ? num(d.km) : 0, origin: del ? (d.origin || '').trim() : '', when: del && d.when ? new Date(d.when).toISOString() : '', done: false, driverSug: del && driverSuggest(d) ? driverSuggest(d).pay : null };
-  S.sales.push(s); p.stock = r2(p.stock - d.qty); crmAfterSale(s, d);
-  if (c.fund > 0) S.fund.push({ id: uid(), date: s.date, amount: c.fund, saleId: s.id, note: 'Venta: ' + p.name });
-  save(); draft = null; toast('Venta guardada'); if (s.when) checkReminders();
-  if (del) go('history', { kind: 'sale', id: s.id, title: 'Venta' }); else go('home');
+  s.status = 'pending'; s.created = s.date; s.zone = (cCust(cid)?.zone) || detectZone(s.address) || '';
+  if (d.editId) { const old = S.sales.find(x => x.id === d.editId); if (old && old.status === 'pending') S.sales = S.sales.filter(x => x.id !== d.editId); }
+  S.sales.push(s); crmAfterSale(s, d);
+  if (doneNow) completeOrder(s.id, true);
+  save(); draft = null; toast(doneNow ? 'Orden hecha ✓' : 'Orden guardada'); if (s.when) checkReminders();
+  if (del || !doneNow) go('history', { kind: 'sale', id: s.id, title: doneNow ? 'Venta' : 'Orden' }); else go('home');
 }
 
 /* ---------- Delivery: mensaje ---------- */
+/* Enlace de Google Maps SIEMPRE: el que ya trae, o uno por coordenadas, o uno por dirección con ciudad */
 function navLink(s) {
-  if (s.nav) return s.nav;
-  return s.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address) : '';
+  const n = s.nav || '';
+  if (/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(n)) return n;
+  const m = /(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/.exec(n); if (m) return `https://www.google.com/maps/search/?api=1&query=${m[1]},${m[2]}`;
+  const co = typeof cCust === 'function' ? cCust(s.cid) : null; if (co && typeof co.lat === 'number' && typeof co.lng === 'number') return `https://www.google.com/maps/search/?api=1&query=${co.lat},${co.lng}`;
+  if (!s.address) return n;
+  const zone = s.zone || (co && co.zone) || '', a = /\b(on|ontario)\b/i.test(s.address) ? s.address : [s.address, zone && !new RegExp(zone, 'i').test(s.address) ? zone : '', 'ON, Canada'].filter(Boolean).join(', ');
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a);
 }
 function deliveryMsg(s) {
   const eta = (s.tin || 0) + (s.tout || 0), cu = (typeof cCust === 'function' && cCust(s.cid)) || null;
   return tr([`📦 *NUEVA ENTREGA*`, `👤 Cliente: ${s.customer || '—'}`, cu && cu.phone ? `📞 Teléfono: ${cu.phone}` : '', s.when ? `🕒 Hora de entrega: ${whenTxt(s.when)}` : '',
-    s.origin ? `📍 Salida: ${s.origin}` : '', `📍 Dirección: ${s.address || '—'}`, `🗺 Mapa: ${navLink(s) || '—'}`,
+    s.origin ? `📍 Salida: ${s.origin}` : '', `📍 Dirección: ${s.address || '—'}`, `🗺 Google Maps: ${navLink(s) || '—'}`,
     s.km > 0 ? `📏 Distancia: ${s.km} km (ida) · ${r2(s.km * 2)} km ida y vuelta` : '',
     `🛒 Productos: ${s.name} × ${s.qty}`, s.notes ? `📝 Instrucciones: ${s.notes}` : '', (s.tin || s.tout) ? `⏱ Tiempo estimado: ida ${s.tin || 0} min${s.tout ? ' · regreso ' + s.tout + ' min' : ''}${eta ? ' (total ' + eta + ' min)' : ''}` : '',
     `💵 Tu pago: ${money(s.driver)}`].filter(Boolean).join('\n'));
@@ -2048,14 +2378,17 @@ function inRange(d) { const k = dkey(d); return (!hist.from || k >= hist.from) &
 function vHistory() {
   if (sub && sub.kind === 'sale') return saleDetail(sub.id);
   const t = hist.tab;
-  const tabs = [['sales', 'Ventas'], ['purchases', 'Compras'], ['fund', 'Fondo'], ['exp', 'Delivery']];
+  const tabs = [['sales', 'Ventas'], ['pending', 'Pendientes'], ['purchases', 'Compras'], ['fund', 'Fondo'], ['exp', 'Delivery']];
   const f = `<div class="card"><div class="seg" style="flex-wrap:wrap">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="htab" data-t="${k}">${l}</button>`).join('')}</div>
   <div class="row"><div><label>Desde</label><input type="date" id="hf" value="${hist.from}" onchange="hfil()"></div><div><label>Hasta</label><input type="date" id="ht" value="${hist.to}" onchange="hfil()"></div></div>
   <label>Producto</label><select id="hp" onchange="hfil()"><option value="">Todos</option>${S.products.map(p => `<option value="${p.id}" ${hist.pid === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
   const ok = x => inRange(x.date) && (!hist.pid || x.pid === hist.pid);
   let list = '', sumTxt = '';
-  if (t === 'sales' || t === 'exp') {
-    let a = S.sales.filter(ok); if (t === 'exp') a = a.filter(s => s.type === 'delivery');
+  if (t === 'pending') {
+    const a = pendingSales().sort((x, y) => (x.when || '9').localeCompare(y.when || '9')); sumTxt = `${a.length} ${a.length === 1 ? 'orden pendiente' : 'órdenes pendientes'}`;
+    list = a.map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.when && Date.parse(s.when) < Date.now() ? 'red' : 'green'}"></span><div class="t"><b>${esc(s.customer || s.name)} · ${esc(s.name)} × ${s.qty}</b><small>${s.when ? whenTxt(s.when) + ' · ' : ''}${esc(s.address || (s.type === 'delivery' ? 'Sin dirección' : 'Pickup'))}</small></div><div class="v">${money(s.rev)}</div></div>`).join('');
+  } else if (t === 'sales' || t === 'exp') {
+    let a = doneSales().filter(ok); if (t === 'exp') a = a.filter(s => s.type === 'delivery');
     sumTxt = t === 'sales' ? `${a.length} ventas · ingreso ${money(r2(a.reduce((x, s) => x + s.rev, 0)))} · neta ${money(r2(a.reduce((x, s) => x + s.net, 0)))}` : `${a.length} entregas · gasolina ${money(r2(a.reduce((x, s) => x + s.gas, 0)))} · conductora ${money(r2(a.reduce((x, s) => x + s.driver, 0)))}`;
     list = [...a].reverse().map(s => `<div class="item" data-act="sopen" data-id="${s.id}"><span class="dot ${s.st}"></span><div class="t"><b>${esc(s.name)} × ${s.qty}</b><small>${fdate(s.date)} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}${s.customer ? ' · ' + esc(s.customer) : ''}${s.when ? ' · ' + whenTxt(s.when) : ''}</small></div><div class="v">${t === 'sales' ? money(s.net) : money(s.gas + s.driver)}<br><small class="mu">${t === 'sales' ? pct(s.margin) : ''}</small></div></div>`).join('');
   } else if (t === 'purchases') {
@@ -2071,12 +2404,15 @@ function vHistory() {
 window.hfil = () => { hist.from = $('#hf').value; hist.to = $('#ht').value; hist.pid = $('#hp').value; render(); };
 function saleDetail(id) {
   const s = S.sales.find(x => x.id === id); if (!s) return '<div class="card">No encontrada.</div>';
-  return `<div class="badge ${s.st} mb"><span class="dot ${s.st}"></span><span>${SL[s.st]} · ${money(s.net)} · ${pct(s.margin)}</span></div>
+  const pend = s.status === 'pending';
+  return `${pend ? `<div class="card" data-nt style="border:2px solid var(--gold)"><h3>⏳ ${L('Orden pendiente', 'Pending order')} ${orderNo(s)}</h3><div class="hint">${L('Todavía no cuenta como ganancia ni baja el stock. Cuando la entregues, tócala.', 'It does not count as profit or reduce stock yet. Tap it when it is delivered.')}</div><button class="btn gold" data-act="odone" data-id="${s.id}">✅ ${L('ORDEN HECHA', 'ORDER DONE')}</button><button class="btn alt sm" style="width:100%;margin:8px 0 0" data-act="oedit" data-id="${s.id}">✏️ ${L('Editar orden', 'Edit order')}</button></div>` : ''}
+  <div class="badge ${s.st} mb"><span class="dot ${s.st}"></span><span>${pend ? L('Estimada · ', 'Estimated · ') : ''}${SL[s.st]} · ${money(s.net)} · ${pct(s.margin)}</span></div>
   <div class="card"><b>${esc(s.name)} × ${s.qty}</b><div class="hint">${new Date(s.date).toLocaleString(LOC())} · ${s.type === 'delivery' ? 'Delivery' : 'Pickup'}</div>
   ${[['Ingreso', s.rev], ['Costo de mercancía', -s.cogs], ['Ganancia bruta', s.gross], ['Gasolina', -s.gas], ['Conductora', -s.driver], ['Otros gastos', -s.other], ['Aporte al fondo', -s.fund], ['Ganancia neta', s.net]].map(([l, v], i, a) => `<div class="line ${i === 2 || i === 7 ? 'tot' : ''}"><span>${l}</span><span>${money(v)}</span></div>`).join('')}</div>
   ${crmSaleLink(s)}
-  ${s.type === 'delivery' ? `<div class="card"><div>${esc(s.customer)}<br><span class="mu">${esc(s.address)}</span></div></div>${tripBlock(s)}${reminderBlock(s)}${sendBlock(s)}` : ''}
-  <button class="btn red" data-act="sdel" data-id="${s.id}">Eliminar venta (devuelve el stock)</button>
+  ${s.type === 'delivery' ? `<div class="card"><div>${esc(s.customer)}<br><span class="mu">${esc(s.address)}</span></div></div>${tripBlock(s)}${reminderBlock(s)}${receiptBlock(s)}${sendBlock(s)}` : ''}
+  ${!pend && s.doneAt ? `<button class="btn alt" data-act="oundo" data-id="${s.id}" data-nt>↩ ${L('Volver a pendiente', 'Move back to pending')}</button>` : ''}
+  <button class="btn red" data-act="sdel" data-id="${s.id}">${pend ? 'Eliminar orden' : 'Eliminar venta (devuelve el stock)'}</button>
   <button class="btn alt" data-act="go" data-v="history">Volver</button>`;
 }
 
@@ -2093,6 +2429,8 @@ function vSettings() {
   <div class="row">${f('g7', 'Aporte fondo (pickup) $', st.fundPickup)}${f('g8', 'Aporte fondo (delivery) $', st.fundDelivery)}</div>
   <div class="row">${f('g9', '% de ganancia a reinvertir', st.reinvestPct)}${f('g10', 'Efectivo inicial $', st.initialCash)}</div>
   <label>WhatsApp de quien entrega (por defecto)</label><input id="g11" inputmode="tel" value="${esc(st.driverPhone)}" placeholder="ej. 416 555 1234">
+  <label data-nt>${L('Clave Geoapify (opcional, direcciones de toda la ciudad)','Geoapify key (optional, street suggestions across the city)')}</label><input id="g12" autocomplete="off" autocapitalize="off" value="${esc(st.geoKey||'')}" placeholder="myapikey.geoapify.com">
+  <p class="muted" data-nt>${L('Gratis: entra a myprojects.geoapify.com desde Safari, crea una cuenta, crea un proyecto y copia la API key aquí. Sin clave igual sugiere las direcciones que ya usaste.','Free: open myprojects.geoapify.com in Safari, sign up, create a project and paste the API key here. Without a key it still suggests addresses you already used.')}</p>
   <button class="btn" data-act="setsave">Guardar ajustes</button></div>
   ${crmSettings()}
   <div class="card"><h3>Copias de seguridad</h3><div class="hint">Tus datos viven solo en este iPhone. Haz una copia con frecuencia y guárdala en Archivos o iCloud.</div>
@@ -2122,7 +2460,7 @@ async function sha(t) {
 function showLock(mode) {
   window._lockMode = mode; const Lk = $('#lock'); Lk.hidden = false;
   const nm = (S.settings.profile && S.settings.profile.name) || '';
-  Lk.innerHTML = `<div class="lk-logo" data-nt>BC</div><h1>BUSINESS CONTROL</h1>
+  Lk.innerHTML = `<div class="lk-logo" data-nt>DB</div><h1>DropBook</h1>
    <p data-nt>${mode === 'set' ? L('Crea un PIN (mínimo 4 dígitos)', 'Create a PIN (at least 4 digits)') : (nm ? L('Hola, ' + esc(nm) + '. Introduce tu PIN', 'Hi, ' + esc(nm) + '. Enter your PIN') : L('Introduce tu PIN', 'Enter your PIN'))}</p>
    <div class="pdots" id="pdots"></div><input id="pin" type="password" inputmode="numeric" autocomplete="off" class="pin-hidden" readonly>
    <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button class="key" data-k="${k}">${k}</button>`).join('')}</div>
@@ -2173,21 +2511,21 @@ document.addEventListener('click', async e => {
   if (a === 'sopen') return go('history', { kind: 'sale', id, title: 'Venta' });
   if (a === 'sendwa') return sendWA(S.sales.find(s => s.id === id));
   if (a === 'send') return shareMsg(S.sales.find(s => s.id === id));
-  if (a === 'sdel') { if (!confirm('¿Eliminar esta venta?')) return; const s = S.sales.find(x => x.id === id), p = prod(s.pid); if (p) p.stock = r2(p.stock + s.qty);
+  if (a === 'sdel') { if (!confirm('¿Eliminar esta venta?')) return; const s = S.sales.find(x => x.id === id), p = prod(s.pid); if (p && isDone(s)) p.stock = r2(p.stock + s.qty);
     S.sales = S.sales.filter(x => x.id !== id); S.fund = S.fund.filter(f => f.saleId !== id); save(); return go('history'); }
   if (a === 'htab') { hist.tab = el.dataset.t; return render(); }
   if (a === 'fadd' || a === 'fpay') { const v = num($('#fa').value); if (!(v > 0)) return toast('Monto inválido');
     S.fund.push({ id: uid(), date: new Date().toISOString(), amount: a === 'fpay' ? -v : v, note: $('#fn').value }); save(); toast('Registrado'); return render(); }
   if (a === 'fdel') { S.fund = S.fund.filter(f => f.id !== id); save(); return render(); }
   if (a === 'setsave') { crmSettingsSave(); proSettingsSave(); const g = i => num($('#' + i).value), st = S.settings;
-    Object.assign(st, { greenMin: g('g1'), redBelow: g('g2'), vehicleWeekly: g('g3'), gas: g('g4'), driverPay: g('g5'), other: g('g6'), fundPickup: g('g7'), fundDelivery: g('g8'), reinvestPct: g('g9'), initialCash: g('g10'), driverPhone: $('#g11').value.trim() }); save(); return toast('Ajustes guardados'); }
-  if (a === 'backup') return download('business-control-' + dkey(new Date()) + '.json', JSON.stringify(S, null, 1), 'application/json');
+    Object.assign(st, { greenMin: g('g1'), redBelow: g('g2'), vehicleWeekly: g('g3'), gas: g('g4'), driverPay: g('g5'), other: g('g6'), fundPickup: g('g7'), fundDelivery: g('g8'), reinvestPct: g('g9'), initialCash: g('g10'), driverPhone: $('#g11').value.trim(), geoKey: ($('#g12')||{value:st.geoKey||''}).value.trim() }); save(); return toast('Ajustes guardados'); }
+  if (a === 'backup') { S.settings.lastBackup = new Date().toISOString(); save(); } if (a === 'backup') return download('dropbook-' + dkey(new Date()) + '.json', JSON.stringify(S, null, 1), 'application/json');
   if (a === 'restore') return $('#rf').click();
   if (a === 'csv') { const t = hist.tab, ok = x => inRange(x.date) && (!hist.pid || x.pid === hist.pid);
     if (t === 'purchases') return download('compras.csv', csvPurch(S.purchases.filter(ok)), 'text/csv');
     if (t === 'fund') return download('fondo.csv', csvFund(S.fund.filter(x => inRange(x.date))), 'text/csv');
-    return download('ventas.csv', csvSales(S.sales.filter(ok).filter(s => t !== 'exp' || s.type === 'delivery')), 'text/csv'); }
-  if (a === 'csvall') { download('ventas.csv', csvSales(S.sales), 'text/csv'); setTimeout(() => download('compras.csv', csvPurch(S.purchases), 'text/csv'), 600); setTimeout(() => download('fondo.csv', csvFund(S.fund), 'text/csv'), 1200); setTimeout(() => download('clientes.csv', csvCust(), 'text/csv'), 1800); return; }
+    return download('ventas.csv', csvSales(doneSales().filter(ok).filter(s => t !== 'exp' || s.type === 'delivery')), 'text/csv'); }
+  if (a === 'csvall') { download('ventas.csv', csvSales(doneSales()), 'text/csv'); setTimeout(() => download('compras.csv', csvPurch(S.purchases), 'text/csv'), 600); setTimeout(() => download('fondo.csv', csvFund(S.fund), 'text/csv'), 1200); setTimeout(() => download('clientes.csv', csvCust(), 'text/csv'), 1800); return; }
   if (a === 'pin') return showLock('set');
   if (a === 'nopin') { S.settings.pinHash = ''; save(); return render(); }
 });
@@ -2202,6 +2540,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) windo
 
 /* ---------- Arranque ---------- */
 migrate();
+autoMigrate();
+ordersMigrate();
 document.documentElement.lang = S.settings.lang || 'es';
 if (navigator.storage?.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

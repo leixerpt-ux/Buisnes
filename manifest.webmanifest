@@ -1,6 +1,6 @@
 {
-  "name": "BUSINESS CONTROL",
-  "short_name": "Business Control",
+  "name": "DropBook",
+  "short_name": "DropBook",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
